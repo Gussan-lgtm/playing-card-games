@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>トランプゲーム集（神経衰弱）</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    }
+
+    /* 戻るボタン */
+    #back-link {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 1001;
+      background: rgba(17, 24, 39, 0.85);
+      color: #f8fafc;
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    #back-link:hover {
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    /* 上部メッセージHUD */
+    #hud {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      background: rgba(17, 24, 39, 0.88);
+      color: #fef08a;
+      padding: 12px 24px;
+      border-radius: 12px;
+      border: 2px solid #facc15;
+      font-size: 18px;
+      font-weight: bold;
+      text-align: center;
+      pointer-events: none;
+      min-width: 340px;
+    }
+    #hud-sub {
+      color: #e5e7eb;
+      font-size: 14px;
+      font-weight: normal;
+      margin-top: 4px;
+    }
+
+    /* スコア・タイム表示 */
+    #score-board {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 999;
+      background: rgba(17, 24, 39, 0.85);
+      color: #e2e8f0;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      font-size: 14px;
+      line-height: 1.6;
+      text-align: right;
+      min-width: 140px;
+    }
+    #score-time {
+      color: #38bdf8;
+      font-weight: bold;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* スタート・難易度選択画面 */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.55);
+    }
+    #menu-box {
+      background: #111827;
+      border: 2px solid #60a5fa;
+      border-radius: 16px;
+      padding: 28px 36px;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+      max-width: 480px;
+      width: 90%;
+    }
+    #menu-box h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      color: #fde047;
+    }
+    #menu-box p {
+      margin: 0 0 20px;
+      color: #d1d5db;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* 難易度ボタンの並び */
+    .diff-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 28px;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .btn:hover {
+      background: #3b82f6;
+      transform: translateY(-2px);
+    }
+    .btn-easy {
+      background: #16a34a;
+    }
+    .btn-easy:hover {
+      background: #22c55e;
+    }
+    .btn-normal {
+      background: #2563eb;
+    }
+    .btn-normal:hover {
+      background: #3b82f6;
+    }
+    .btn-hard {
+      background: #dc2626;
+    }
+    .btn-hard:hover {
+      background: #ef4444;
+    }
+    .btn-sub {
+      display: block;
+      font-size: 13px;
+      font-weight: normal;
+      color: #e2e8f0;
+      margin-top: 2px;
+    }
+
+    /* クリア後の操作ボタン */
+    #controls {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      display: none;
+      gap: 12px;
+    }
+    #btn-select-diff {
+      background: #475569;
+    }
+    #btn-select-diff:hover {
+      background: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <a id="back-link" href="toranpu-select.html">← 選択画面へ戻る</a>
+
+  <div id="hud">
+    <div id="hud-main">神経衰弱</div>
+    <div id="hud-sub">難易度を選んでください</div>
+  </div>
+
+  <div id="score-board">
+    <div id="score-pairs">ペア: 0 / 0</div>
+    <div id="score-moves">めくった回数: 0</div>
+    <div id="score-time">タイム: 00:00</div>
+  </div>
+
+  <!-- 難易度選択画面 -->
+  <div id="start-overlay">
+    <div id="menu-box">
+      <h1>神経衰弱</h1>
+      <p>あそぶ難易度（カード枚数）を選んでください</p>
+      <div class="diff-buttons">
+        <button class="btn btn-easy" data-diff="easy">
+          かんたん（4 × 4）
+          <span class="btn-sub">16枚 ／ 8ペア</span>
+        </button>
+        <button class="btn btn-normal" data-diff="normal">
+          ふつう（6 × 6）
+          <span class="btn-sub">36枚 ／ 18ペア</span>
+        </button>
+        <button class="btn btn-hard" data-diff="hard">
+          むずかしい（13 × 4）
+          <span class="btn-sub">52枚すべて ／ 26ペア</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- クリア後ボタン -->
+  <div id="controls">
+    <button id="btn-retry" class="btn">同じ難易度でもう一度</button>
+    <button id="btn-select-diff" class="btn">難易度を選ぶ</button>
+  </div>
+
+  <!-- 3D / VR シーン -->
+  <a-scene background="color: #1f2937"
+           cursor="rayOrigin: mouse"
+           raycaster="objects: .clickable">
+
+    <!-- 真上（正面）からの見下ろし視点（難易度ごとに高さを自動調整） -->
+    <a-entity id="player-rig" position="0 2.5 0" rotation="-90 0 0">
+      <a-camera position="0 0 0" look-controls wasd-controls></a-camera>
+      <a-entity laser-controls="hand: right" raycaster="objects: .clickable"></a-entity>
+    </a-entity>
+
+    <!-- 照明 -->
+    <a-light type="ambient" color="#d1d5db" intensity="0.85"></a-light>
+    <a-light type="directional" position="0 6 0" intensity="0.7"></a-light>
+
+    <!-- 床 -->
+    <a-plane rotation="-90 0 0" width="16" height="16" color="#374151"></a-plane>
+
+    <!-- 机（難易度ごとに大きさを自動調整） -->
+    <a-entity id="table" position="0 0 0">
+      <a-box id="table-top" position="0 0.78 0" width="4.4" height="0.06" depth="2.1" color="#14532d"></a-box>
+      <a-cylinder id="leg-1" position="-2.0 0.39 -0.85" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+      <a-cylinder id="leg-2" position="2.0 0.39 -0.85" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+      <a-cylinder id="leg-3" position="-2.0 0.39 0.85" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+      <a-cylinder id="leg-4" position="2.0 0.39 0.85" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+
+      <!-- カードを並べるエリア -->
+      <a-entity id="card-grid" position="0 0.82 0"></a-entity>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    const hudMain = document.getElementById('hud-main');
+    const hudSub = document.getElementById('hud-sub');
+    const startOverlay = document.getElementById('start-overlay');
+    const controls = document.getElementById('controls');
+    const btnRetry = document.getElementById('btn-retry');
+    const btnSelectDiff = document.getElementById('btn-select-diff');
+    const cardGrid = document.getElementById('card-grid');
+    const playerRig = document.getElementById('player-rig');
+    const tableTop = document.getElementById('table-top');
+    const scoreTimeEl = document.getElementById('score-time');
+
+    const BACK_IMAGE = 'トランプ/トランプback.jpeg';
+
+    // 難易度ごとの設定
+    const DIFFICULTIES = {
+      easy: {
+        label: 'かんたん（4×4）',
+        cols: 4,
+        rows: 4,
+        pairs: 8,
+        cardW: 0.34,
+        cardH: 0.48,
+        spaceX: 0.46,
+        spaceZ: 0.56,
+        tableW: 2.3,
+        tableD: 2.6,
+        camY: 3.1
+      },
+      normal: {
+        label: 'ふつう（6×6）',
+        cols: 6,
+        rows: 6,
+        pairs: 18,
+        cardW: 0.28,
+        cardH: 0.39,
+        spaceX: 0.36,
+        spaceZ: 0.46,
+        tableW: 2.6,
+        tableD: 3.1,
+        camY: 3.8
+      },
+      hard: {
+        label: 'むずかしい（13×4）',
+        cols: 13,
+        rows: 4,
+        pairs: 26,
+        cardW: 0.26,
+        cardH: 0.37,
+        spaceX: 0.31,
+        spaceZ: 0.44,
+        tableW: 4.4,
+        tableD: 2.1,
+        camY: 2.8  // 3.6 → 2.8 に近づけました
+      }
+    };
+
+    let currentDiffKey = 'easy';
+    let cards = [];
+    let flipped = [];
+    let matchedPairs = 0;
+    let moves = 0;
+    let isLocked = false;
+
+    // タイマー管理
+    let timerInterval = null;
+    let elapsedSeconds = 0;
+
+    function formatTime(totalSec) {
+      const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateTimeDisplay() {
+      scoreTimeEl.textContent = `タイム: ${formatTime(elapsedSeconds)}`;
+    }
+
+    function startTimer() {
+      stopTimer();
+      elapsedSeconds = 0;
+      updateTimeDisplay();
+      timerInterval = setInterval(() => {
+        elapsedSeconds++;
+        updateTimeDisplay();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval !== null) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function resetTimer() {
+      stopTimer();
+      elapsedSeconds = 0;
+      updateTimeDisplay();
+    }
+
+    function setHud(main, sub = '') {
+      hudMain.textContent = main;
+      hudSub.textContent = sub;
+    }
+
+    function updateScore() {
+      const totalPairs = DIFFICULTIES[currentDiffKey].pairs;
+      document.getElementById('score-pairs').textContent = `ペア: ${matchedPairs} / ${totalPairs}`;
+      document.getElementById('score-moves').textContent = `めくった回数: ${moves}`;
+    }
+
+    function getCardImagePath(cardObj) {
+      let ext = 'jpeg';
+      if (cardObj.suit === '♠') {
+        ext = (cardObj.num === '3') ? 'webp' : 'png';
+      }
+      return `トランプ/${cardObj.suit}${cardObj.num}.${ext}`;
+    }
+
+    // 難易度に応じた枚数でデッキを作成してシャッフル
+    function createMemoryDeck(diff) {
+      const suits = ['♠', '♡', '♣', '♦'];
+      const nums = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+      let list = [];
+
+      if (diff.pairs === 26) {
+        // 52枚すべて
+        suits.forEach(s => {
+          nums.forEach(n => {
+            list.push({ suit: s, num: n });
+          });
+        });
+      } else {
+        // 指定ペア数分の数字をペアで作成（スートを変えて分かりやすくする）
+        const selectedNums = [];
+        for (let i = 0; i < diff.pairs; i++) {
+          selectedNums.push(nums[i % nums.length]);
+        }
+        selectedNums.forEach((n, idx) => {
+          const s1 = (idx < 13) ? '♡' : '♦';
+          const s2 = (idx < 13) ? '♠' : '♣';
+          list.push({ suit: s1, num: n });
+          list.push({ suit: s2, num: n });
+        });
+      }
+
+      // シャッフル
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      return list;
+    }
+
+    function adjustTableAndCamera(diff) {
+      playerRig.setAttribute('position', `0 ${diff.camY} 0`);
+      tableTop.setAttribute('width', diff.tableW);
+      tableTop.setAttribute('depth', diff.tableD);
+
+      const lx = diff.tableW / 2 - 0.2;
+      const lz = diff.tableD / 2 - 0.2;
+      document.getElementById('leg-1').setAttribute('position', `${-lx} 0.39 ${-lz}`);
+      document.getElementById('leg-2').setAttribute('position', `${lx} 0.39 ${-lz}`);
+      document.getElementById('leg-3').setAttribute('position', `${-lx} 0.39 ${lz}`);
+      document.getElementById('leg-4').setAttribute('position', `${lx} 0.39 ${lz}`);
+    }
+
+    function buildBoard(diffKey) {
+      const diff = DIFFICULTIES[diffKey];
+      adjustTableAndCamera(diff);
+
+      cardGrid.innerHTML = '';
+      cards = [];
+      flipped = [];
+      matchedPairs = 0;
+      moves = 0;
+      isLocked = false;
+      updateScore();
+
+      const deck = createMemoryDeck(diff);
+      const startX = -((diff.cols - 1) * diff.spaceX) / 2;
+      const startZ = -((diff.rows - 1) * diff.spaceZ) / 2;
+
+      deck.forEach((data, idx) => {
+        const col = idx % diff.cols;
+        const row = Math.floor(idx / diff.cols);
+        const x = startX + col * diff.spaceX;
+        const z = startZ + row * diff.spaceZ;
+
+        const el = document.createElement('a-box');
+        el.setAttribute('width', diff.cardW);
+        el.setAttribute('height', diff.cardH);
+        el.setAttribute('depth', '0.006');
+        el.setAttribute('position', `${x} 0 ${z}`);
+        el.setAttribute('rotation', '-90 0 0');
+        el.setAttribute('color', '#ffffff');
+        el.setAttribute('src', BACK_IMAGE);
+        el.classList.add('clickable');
+
+        const cardState = {
+          id: idx,
+          data,
+          el,
+          isFlipped: false,
+          isMatched: false
+        };
+
+        el.addEventListener('click', () => onCardClick(cardState));
+        el.addEventListener('mouseenter', () => {
+          if (!cardState.isMatched && !cardState.isFlipped && !isLocked) {
+            el.setAttribute('position', `${x} 0.04 ${z}`);
+          }
+        });
+        el.addEventListener('mouseleave', () => {
+          if (!cardState.isMatched) {
+            el.setAttribute('position', `${x} 0 ${z}`);
+          }
+        });
+
+        cardGrid.appendChild(el);
+        cards.push(cardState);
+      });
+    }
+
+    function flipUp(cardState) {
+      cardState.isFlipped = true;
+      cardState.el.setAttribute('src', getCardImagePath(cardState.data));
+      const pos = cardState.el.getAttribute('position');
+      cardState.el.setAttribute('position', `${pos.x} 0.03 ${pos.z}`);
+    }
+
+    function flipDown(cardState) {
+      cardState.isFlipped = false;
+      cardState.el.setAttribute('src', BACK_IMAGE);
+      const pos = cardState.el.getAttribute('position');
+      cardState.el.setAttribute('position', `${pos.x} 0 ${pos.z}`);
+    }
+
+    function onCardClick(cardState) {
+      if (isLocked || cardState.isFlipped || cardState.isMatched) return;
+
+      flipUp(cardState);
+      flipped.push(cardState);
+
+      if (flipped.length === 1) {
+        setHud('1枚目をめくりました', 'もう1枚クリックしてください');
+        return;
+      }
+
+      if (flipped.length === 2) {
+        moves++;
+        isLocked = true;
+        const [c1, c2] = flipped;
+        const totalPairs = DIFFICULTIES[currentDiffKey].pairs;
+
+        if (c1.data.num === c2.data.num) {
+          matchedPairs++;
+          updateScore();
+          setHud('ペア成立！', `[${c1.data.num}] のペアがそろいました！`);
+
+          // 全ペアそろう直前でタイマーを停止
+          const isClear = (matchedPairs === totalPairs);
+          if (isClear) {
+            stopTimer();
+          }
+
+          setTimeout(() => {
+            c1.isMatched = true;
+            c2.isMatched = true;
+            c1.el.setAttribute('visible', 'false');
+            c2.el.setAttribute('visible', 'false');
+            c1.el.classList.remove('clickable');
+            c2.el.classList.remove('clickable');
+            flipped = [];
+            isLocked = false;
+
+            if (isClear) {
+              const clearTime = formatTime(elapsedSeconds);
+              setHud('クリアおめでとうございます！', `${moves} 回 ／ ${clearTime} で全${totalPairs}ペア見つけました！`);
+              controls.style.display = 'flex';
+            }
+          }, 700);
+        } else {
+          updateScore();
+          setHud('ちがう数字でした', '裏に戻します…');
+          setTimeout(() => {
+            flipDown(c1);
+            flipDown(c2);
+            flipped = [];
+            isLocked = false;
+            setHud('カードを2枚選んでください', '');
+          }, 950);
+        }
+      }
+    }
+
+    function startGame(diffKey) {
+      currentDiffKey = diffKey;
+      startOverlay.style.display = 'none';
+      controls.style.display = 'none';
+      buildBoard(diffKey);
+      startTimer();
+      setHud(`神経衰弱 ${DIFFICULTIES[diffKey].label}`, 'カードを2枚クリックしてめくってください');
+    }
+
+    // 難易度ボタンのクリックイベント
+    document.querySelectorAll('.diff-buttons .btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        startGame(btn.dataset.diff);
+      });
+    });
+
+    btnRetry.addEventListener('click', () => startGame(currentDiffKey));
+    btnSelectDiff.addEventListener('click', () => {
+      resetTimer();
+      controls.style.display = 'none';
+      startOverlay.style.display = 'flex';
+      setHud('神経衰弱', '難易度を選んでください');
+    });
+  </script>
+</body>
+</html>

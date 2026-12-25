@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>トランプゲーム集（ポーカー）</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    }
+
+    /* 戻るボタン */
+    #back-link {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 1001;
+      background: rgba(17, 24, 39, 0.85);
+      color: #f8fafc;
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    #back-link:hover {
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    /* 上部メッセージHUD */
+    #hud {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      background: rgba(17, 24, 39, 0.88);
+      color: #fef08a;
+      padding: 12px 24px;
+      border-radius: 12px;
+      border: 2px solid #facc15;
+      font-size: 18px;
+      font-weight: bold;
+      text-align: center;
+      pointer-events: none;
+      min-width: 380px;
+    }
+    #hud-sub {
+      color: #e5e7eb;
+      font-size: 14px;
+      font-weight: normal;
+      margin-top: 4px;
+    }
+
+    /* 右上：ステータス表示＋？ボタンを縦に並べるコンテナ */
+    #right-panel {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 1001;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    #status-board {
+      background: rgba(17, 24, 39, 0.85);
+      color: #e2e8f0;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      font-size: 14px;
+      line-height: 1.7;
+      min-width: 170px;
+      text-align: right;
+    }
+    .chip-val {
+      color: #facc15;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    /* 追加：？ 役一覧ボタン */
+    #btn-help {
+      background: rgba(17, 24, 39, 0.9);
+      color: #fde047;
+      border: 1px solid #facc15;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    #btn-help:hover {
+      background: rgba(30, 41, 59, 0.98);
+      transform: translateY(-1px);
+    }
+
+    /* 追加：役一覧モーダル */
+    #help-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.65);
+      padding: 16px;
+    }
+    #help-modal {
+      background: #111827;
+      border: 2px solid #facc15;
+      border-radius: 16px;
+      padding: 20px 24px;
+      color: #f8fafc;
+      width: 100%;
+      max-width: 520px;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    }
+    .help-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #334155;
+    }
+    .help-header h2 {
+      margin: 0;
+      font-size: 20px;
+      color: #fde047;
+    }
+    #btn-help-close {
+      background: #334155;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #btn-help-close:hover {
+      background: #475569;
+    }
+    #current-hand-hint {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    #current-hand-hint strong {
+      color: #fde047;
+    }
+    #role-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .role-item {
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .role-item.is-current {
+      background: rgba(22, 163, 74, 0.28);
+      border-color: #22c55e;
+    }
+    .role-item.is-chance {
+      background: rgba(217, 119, 6, 0.22);
+      border-color: #f59e0b;
+    }
+    .role-name {
+      font-weight: bold;
+      font-size: 14px;
+      color: #f8fafc;
+    }
+    .role-desc {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+    .role-badge {
+      font-size: 11px;
+      font-weight: bold;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-current {
+      background: #16a34a;
+      color: #fff;
+    }
+    .badge-chance {
+      background: #d97706;
+      color: #fff;
+    }
+
+    /* 操作ボタン */
+    #controls {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      display: none;
+      gap: 14px;
+      align-items: center;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 26px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+      transition: transform 0.1s ease;
+    }
+    .btn:active {
+      transform: scale(0.96);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .bet-btn {
+      background: #0284c7;
+    }
+    .bet-btn:hover:not(:disabled) {
+      background: #0ea5e9;
+    }
+    #btn-draw {
+      background: #16a34a;
+      display: none;
+    }
+    #btn-draw:hover:not(:disabled) {
+      background: #22c55e;
+    }
+    #btn-stand {
+      background: #d97706;
+      display: none;
+    }
+    #btn-stand:hover:not(:disabled) {
+      background: #f59e0b;
+    }
+    #btn-next {
+      background: #2563eb;
+      display: none;
+    }
+    #btn-next:hover {
+      background: #3b82f6;
+    }
+    #btn-reset {
+      background: #dc2626;
+      display: none;
+    }
+    #btn-reset:hover {
+      background: #ef4444;
+    }
+
+    /* スタート画面 */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.5);
+    }
+    #menu-box {
+      background: #111827;
+      border: 2px solid #60a5fa;
+      border-radius: 16px;
+      padding: 28px 36px;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+      max-width: 480px;
+    }
+    #menu-box h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      color: #fde047;
+    }
+    #menu-box p {
+      margin: 0 0 20px;
+      color: #d1d5db;
+      font-size: 14px;
+      line-height: 1.75;
+    }
+    #btn-start {
+      background: #2563eb;
+    }
+    #btn-start:hover {
+      background: #3b82f6;
+    }
+  </style>
+</head>
+<body>
+  <a id="back-link" href="toranpu-select.html">← 選択画面へ戻る</a>
+
+  <div id="hud">
+    <div id="hud-main">ポーカー（5カード・ドロー）</div>
+    <div id="hud-sub">「ゲームをはじめる」を押してください</div>
+  </div>
+
+  <!-- 右上：ステータス表示 ＋ ？ボタン -->
+  <div id="right-panel">
+    <div id="status-board">
+      <div>チップ: <span id="stat-chips" class="chip-val">1000</span></div>
+      <div>賭け金: <span id="stat-bet">0</span></div>
+      <div id="stat-record">勝:0 負:0 分:0</div>
+    </div>
+    <button id="btn-help" type="button">？ 役一覧</button>
+  </div>
+
+  <!-- 役一覧ポップアップ -->
+  <div id="help-overlay">
+    <div id="help-modal">
+      <div class="help-header">
+        <h2>ポーカーの役一覧（強い順）</h2>
+        <button id="btn-help-close" type="button">閉じる</button>
+      </div>
+      <div id="current-hand-hint">カードが配られると、現在の役や狙い目の役が表示されます。</div>
+      <div id="role-list"></div>
+    </div>
+  </div>
+
+  <div id="start-overlay">
+    <div id="menu-box">
+      <h1>ポーカー（5カード・ドロー）</h1>
+      <p>
+        ロボットディーラーと1対1のポーカー勝負！<br>
+        賭け金を選んだら、交換したいカードをクリックして1回だけ引き直せます。<br>
+        より強い<strong>役</strong>を作ってチップを増やそう！
+      </p>
+      <button id="btn-start" class="btn">ゲームをはじめる</button>
+    </div>
+  </div>
+
+  <div id="controls">
+    <!-- ベット用 -->
+    <button class="btn bet-btn" data-bet="100">100 賭ける</button>
+    <button class="btn bet-btn" data-bet="200">200 賭ける</button>
+    <button class="btn bet-btn" data-bet="500">500 賭ける</button>
+    <!-- 交換・勝負用 -->
+    <button id="btn-draw" class="btn">選択したカードを交換</button>
+    <button id="btn-stand" class="btn">交換せずに勝負</button>
+    <!-- 次のゲーム / リセット -->
+    <button id="btn-next" class="btn">次のゲームへ</button>
+    <button id="btn-reset" class="btn">チップを戻してやり直す</button>
+  </div>
+
+  <!-- 3D / VR シーン -->
+  <a-scene background="color: #1f2937"
+           cursor="rayOrigin: mouse"
+           raycaster="objects: .clickable">
+
+    <!-- 見やすい斜め上からの視点（ディーラーの頭がHUDに隠れにくいように調整） -->
+    <a-entity id="player-rig" position="0 2.6 2.1" rotation="-46 0 0">
+      <a-camera position="0 0 0" look-controls wasd-controls></a-camera>
+      <a-entity laser-controls="hand: right" raycaster="objects: .clickable"></a-entity>
+    </a-entity>
+
+    <!-- 照明 -->
+    <a-light type="ambient" color="#d1d5db" intensity="0.85"></a-light>
+    <a-light type="directional" position="2 6 3" intensity="0.85"></a-light>
+
+    <!-- 床 -->
+    <a-plane rotation="-90 0 0" width="14" height="14" color="#374151"></a-plane>
+
+    <!-- 机 -->
+    <a-entity id="table" position="0 0 0">
+      <a-box position="0 0.78 0" width="3.4" height="0.06" depth="2.2" color="#14532d"></a-box>
+      <a-cylinder position="-1.5 0.39 -0.9" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+      <a-cylinder position="1.5 0.39 -0.9" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+      <a-cylinder position="-1.5 0.39 0.9" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+      <a-cylinder position="1.5 0.39 0.9" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+
+      <!-- CPU（ディーラー）の手札（奥） -->
+      <a-entity id="cpu-hand" position="0 0.85 -0.45" rotation="-90 0 0"></a-entity>
+
+      <!-- プレイヤーの手札（手前） -->
+      <a-entity id="player-hand" position="0 0.92 0.55" rotation="-75 0 0"></a-entity>
+    </a-entity>
+
+    <!-- DEALER 本体（dealer.htmlから組み込み） -->
+    <a-entity id="robot-dealer" position="0 0 -1.45" rotation="0 0 0">
+      <!-- ボディ（黒いベスト） -->
+      <a-box position="0 0.75 0" width="0.54" height="0.7" depth="0.34" color="#1e293b"></a-box>
+      <!-- 白いYシャツ（正面の三角形風） -->
+      <a-box position="0 0.88 0.172" width="0.24" height="0.42" depth="0.01" color="#f8fafc"></a-box>
+      <!-- 金のボタン -->
+      <a-sphere position="0 0.84 0.18" radius="0.018" color="#facc15"></a-sphere>
+      <a-sphere position="0 0.76 0.18" radius="0.018" color="#facc15"></a-sphere>
+      <!-- 赤い蝶ネクタイ -->
+      <a-cone position="-0.065 1.03 0.182" rotation="0 0 -90" radius-bottom="0.045" radius-top="0.01" height="0.09" color="#dc2626"></a-cone>
+      <a-cone position="0.065 1.03 0.182" rotation="0 0 90" radius-bottom="0.045" radius-top="0.01" height="0.09" color="#dc2626"></a-cone>
+      <a-sphere position="0 1.03 0.185" radius="0.025" color="#b91c1c"></a-sphere>
+      <!-- 肩のパーツ（白袖） -->
+      <a-cylinder position="-0.31 0.92 0" rotation="0 0 90" radius="0.065" height="0.1" color="#f1f5f9"></a-cylinder>
+      <a-cylinder position="0.31 0.92 0" rotation="0 0 90" radius="0.065" height="0.1" color="#f1f5f9"></a-cylinder>
+
+      <!-- 頭（固定） -->
+      <a-entity id="head-dealer" position="0 1.28 0">
+        <!-- 顔 -->
+        <a-box width="0.38" height="0.32" depth="0.3" color="#e2e8f0"></a-box>
+        <!-- 目（クールな丸目＋光る瞳） -->
+        <a-box position="0 0.02 0.152" width="0.28" height="0.1" depth="0.02" color="#0f172a"></a-box>
+        <a-sphere position="-0.075 0.02 0.165" radius="0.03" color="#38bdf8"></a-sphere>
+        <a-sphere position="0.075 0.02 0.165" radius="0.03" color="#38bdf8"></a-sphere>
+        <!-- 紳士な口元（ちょびヒゲ風） -->
+        <a-box position="0 -0.08 0.155" width="0.12" height="0.022" depth="0.01" color="#334155"></a-box>
+
+        <!-- ディーラーバイザー（半透明の緑のつば） -->
+        <a-box position="0 0.11 0.02" width="0.4" height="0.06" depth="0.32" color="#0f172a"></a-box>
+        <a-box position="0 0.095 0.24" rotation="18 0 0" width="0.38" height="0.018" depth="0.18" color="#10b981" opacity="0.78"></a-box>
+      </a-entity>
+
+      <a-text value="DEALER" align="center" position="0 1.72 0" color="#fde68a" scale="0.55 0.55 0.55"></a-text>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    const hudMain = document.getElementById('hud-main');
+    const hudSub = document.getElementById('hud-sub');
+    const startOverlay = document.getElementById('start-overlay');
+    const controls = document.getElementById('controls');
+    const btnStart = document.getElementById('btn-start');
+    const betBtns = document.querySelectorAll('.bet-btn');
+    const btnDraw = document.getElementById('btn-draw');
+    const btnStand = document.getElementById('btn-stand');
+    const btnNext = document.getElementById('btn-next');
+    const btnReset = document.getElementById('btn-reset');
+
+    const btnHelp = document.getElementById('btn-help');
+    const btnHelpClose = document.getElementById('btn-help-close');
+    const helpOverlay = document.getElementById('help-overlay');
+    const roleListEl = document.getElementById('role-list');
+    const currentHandHintEl = document.getElementById('current-hand-hint');
+
+    const statChips = document.getElementById('stat-chips');
+    const statBet = document.getElementById('stat-bet');
+    const statRecord = document.getElementById('stat-record');
+    const cpuHandEl = document.getElementById('cpu-hand');
+    const playerHandEl = document.getElementById('player-hand');
+
+    const BACK_IMAGE = 'トランプ/トランプback.jpeg';
+    const RANK_VALUE = {
+      '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8,
+      '9': 9, '10': 10, 'J': 11, 'Q': 12, 'K': 13, '1': 14
+    };
+
+    const POKER_ROLES = [
+      { rank: 9, name: 'ロイヤルストレートフラッシュ', desc: '同じマークで 10・J・Q・K・A' },
+      { rank: 8, name: 'ストレートフラッシュ', desc: '同じマークで 5枚の連続した数字' },
+      { rank: 7, name: 'フォーカード', desc: '同じ数字が 4枚' },
+      { rank: 6, name: 'フルハウス', desc: 'スリーカード ＋ ワンペア' },
+      { rank: 5, name: 'フラッシュ', desc: '5枚すべて同じマーク' },
+      { rank: 4, name: 'ストレート', desc: 'マークに関係なく 5枚の連続した数字' },
+      { rank: 3, name: 'スリーカード', desc: '同じ数字が 3枚' },
+      { rank: 2, name: 'ツーペア', desc: '同じ数字のペアが 2組' },
+      { rank: 1, name: 'ワンペア', desc: '同じ数字のペアが 1組' },
+      { rank: 0, name: 'ハイカード', desc: '役なし（いちばん強い数字で勝負）' }
+    ];
+
+    let deck = [];
+    let playerHand = [];
+    let cpuHand = [];
+    let selectedIndices = [];
+    let chips = 1000;
+    let currentBet = 0;
+    let wins = 0;
+    let losses = 0;
+    let draws = 0;
+    let phase = 'START'; // START | BET | DRAW | RESULT
+
+    function setHud(main, sub = '') {
+      hudMain.textContent = main;
+      hudSub.textContent = sub;
+    }
+
+    function updateStats() {
+      statChips.textContent = chips;
+      statBet.textContent = currentBet;
+      statRecord.textContent = `勝:${wins} 負:${losses} 分:${draws}`;
+    }
+
+    function getCardImagePath(cardObj) {
+      let ext = 'jpeg';
+      if (cardObj.suit === '♠') {
+        ext = (cardObj.num === '3') ? 'webp' : 'png';
+      }
+      return `トランプ/${cardObj.suit}${cardObj.num}.${ext}`;
+    }
+
+    function createDeck() {
+      const suits = ['♠', '♡', '♣', '♦'];
+      const nums = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+      const d = [];
+      suits.forEach(s => nums.forEach(n => d.push({ suit: s, num: n })));
+      for (let i = d.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [d[i], d[j]] = [d[j], d[i]];
+      }
+      return d;
+    }
+
+    // 役判定関数
+    function evaluateHand(hand) {
+      const vals = hand.map(c => RANK_VALUE[c.num]).sort((a, b) => b - a);
+      const suits = hand.map(c => c.suit);
+      const isFlush = suits.every(s => s === suits[0]);
+
+      // ストレート判定（A-2-3-4-5にも対応）
+      let isStraight = false;
+      let straightHigh = vals[0];
+      const uniqueVals = [...new Set(vals)];
+      if (uniqueVals.length === 5) {
+        if (vals[0] - vals[4] === 4) {
+          isStraight = true;
+          straightHigh = vals[0];
+        } else if (vals[0] === 14 && vals[1] === 5 && vals[2] === 4 && vals[3] === 3 && vals[4] === 2) {
+          isStraight = true;
+          straightHigh = 5;
+        }
+      }
+
+      const counts = {};
+      vals.forEach(v => { counts[v] = (counts[v] || 0) + 1; });
+      const groups = Object.keys(counts)
+        .map(v => ({ val: Number(v), count: counts[v] }))
+        .sort((a, b) => (b.count - a.count) || (b.val - a.val));
+
+      if (isFlush && isStraight && straightHigh === 14) {
+        return { rank: 9, name: 'ロイヤルストレートフラッシュ', tiebreakers: [14] };
+      }
+      if (isFlush && isStraight) {
+        return { rank: 8, name: 'ストレートフラッシュ', tiebreakers: [straightHigh] };
+      }
+      if (groups[0].count === 4) {
+        return { rank: 7, name: 'フォーカード', tiebreakers: [groups[0].val, groups[1].val] };
+      }
+      if (groups[0].count === 3 && groups[1].count === 2) {
+        return { rank: 6, name: 'フルハウス', tiebreakers: [groups[0].val, groups[1].val] };
+      }
+      if (isFlush) {
+        return { rank: 5, name: 'フラッシュ', tiebreakers: vals };
+      }
+      if (isStraight) {
+        return { rank: 4, name: 'ストレート', tiebreakers: [straightHigh] };
+      }
+      if (groups[0].count === 3) {
+        return {
+          rank: 3,
+          name: 'スリーカード',
+          tiebreakers: [groups[0].val, groups[1].val, groups[2].val]
+        };
+      }
+      if (groups[0].count === 2 && groups[1].count === 2) {
+        return {
+          rank: 2,
+          name: 'ツーペア',
+          tiebreakers: [groups[0].val, groups[1].val, groups[2].val]
+        };
+      }
+      if (groups[0].count === 2) {
+        return {
+          rank: 1,
+          name: 'ワンペア',
+          tiebreakers: [groups[0].val, groups[1].val, groups[2].val, groups[3].val]
+        };
+      }
+      return { rank: 0, name: 'ハイカード', tiebreakers: vals };
+    }
+
+    // 今の5枚から「狙い目の役（チャンス役）」を判定
+    function getChanceRanks(hand, currentRank) {
+      const chances = new Set();
+      if (hand.length !== 5) return chances;
+
+      const vals = [...new Set(hand.map(c => RANK_VALUE[c.num]))].sort((a, b) => a - b);
+      const suitCounts = {};
+      hand.forEach(c => { suitCounts[c.suit] = (suitCounts[c.suit] || 0) + 1; });
+      const maxSuitCount = Math.max(...Object.values(suitCounts));
+
+      // マークが4枚そろっていればフラッシュのチャンス
+      if (maxSuitCount === 4 && currentRank < 5) {
+        chances.add(5);
+      }
+
+      // 4枚が連続に近い（幅4以内に4種類ある）ならストレートのチャンス
+      if (currentRank < 4) {
+        const valsWithLowAce = vals.includes(14) ? [1, ...vals] : vals;
+        for (let i = 0; i <= valsWithLowAce.length - 4; i++) {
+          if (valsWithLowAce[i + 3] - valsWithLowAce[i] <= 4) {
+            chances.add(4);
+            break;
+          }
+        }
+      }
+
+      // 現在の役に応じた伸びしろ
+      if (currentRank === 1) { // ワンペア
+        chances.add(2); // ツーペア
+        chances.add(3); // スリーカード
+      } else if (currentRank === 2) { // ツーペア
+        chances.add(6); // フルハウス
+      } else if (currentRank === 3) { // スリーカード
+        chances.add(6); // フルハウス
+        chances.add(7); // フォーカード
+      }
+
+      return chances;
+    }
+
+    // 役一覧モーダルの内容を更新して表示
+    function renderHelpModal() {
+      let currentRank = -1;
+      let chances = new Set();
+
+      if (playerHand.length === 5) {
+        const evalRes = evaluateHand(playerHand);
+        currentRank = evalRes.rank;
+        chances = (phase === 'DRAW') ? getChanceRanks(playerHand, currentRank) : new Set();
+
+        const chanceNames = POKER_ROLES
+          .filter(r => chances.has(r.rank))
+          .map(r => r.name);
+
+        let hintHtml = `現在のあなたの役：<strong>${evalRes.name}</strong>`;
+        if (phase === 'DRAW') {
+          if (chanceNames.length > 0) {
+            hintHtml += `<br>交換で狙い目の役：<strong>${chanceNames.join(' / ')}</strong>`;
+          } else {
+            hintHtml += `<br>いらないカードを交換して役を作ろう！`;
+          }
+        }
+        currentHandHintEl.innerHTML = hintHtml;
+      } else {
+        currentHandHintEl.textContent = 'カードが配られると、現在の役や狙い目の役が表示されます。';
+      }
+
+      roleListEl.innerHTML = '';
+      POKER_ROLES.forEach(role => {
+        const item = document.createElement('div');
+        item.className = 'role-item';
+        let badgeHtml = '';
+
+        if (role.rank === currentRank) {
+          item.classList.add('is-current');
+          badgeHtml = '<span class="role-badge badge-current">成立中</span>';
+        } else if (chances.has(role.rank)) {
+          item.classList.add('is-chance');
+          badgeHtml = '<span class="role-badge badge-chance">狙い目</span>';
+        }
+
+        item.innerHTML = `
+          <div>
+            <div class="role-name">${role.name}</div>
+            <div class="role-desc">${role.desc}</div>
+          </div>
+          ${badgeHtml}
+        `;
+        roleListEl.appendChild(item);
+      });
+    }
+
+    function compareHands(evalA, evalB) {
+      if (evalA.rank !== evalB.rank) return evalA.rank > evalB.rank ? 1 : -1;
+      for (let i = 0; i < Math.min(evalA.tiebreakers.length, evalB.tiebreakers.length); i++) {
+        if (evalA.tiebreakers[i] !== evalB.tiebreakers[i]) {
+          return evalA.tiebreakers[i] > evalB.tiebreakers[i] ? 1 : -1;
+        }
+      }
+      return 0;
+    }
+
+    function renderHands(revealCpu = false) {
+      cpuHandEl.innerHTML = '';
+      const spacing = 0.42;
+      const startX = -((cpuHand.length - 1) * spacing) / 2;
+      cpuHand.forEach((c, idx) => {
+        const card = document.createElement('a-box');
+        card.setAttribute('width', '0.34');
+        card.setAttribute('height', '0.48');
+        card.setAttribute('depth', '0.01');
+        card.setAttribute('position', `${startX + idx * spacing} 0 0`);
+        card.setAttribute('color', '#ffffff');
+        card.setAttribute('src', revealCpu ? getCardImagePath(c) : BACK_IMAGE);
+        cpuHandEl.appendChild(card);
+      });
+
+      playerHandEl.innerHTML = '';
+      const pStartX = -((playerHand.length - 1) * spacing) / 2;
+      playerHand.forEach((c, idx) => {
+        const isSel = selectedIndices.includes(idx);
+        const card = document.createElement('a-box');
+        card.setAttribute('width', '0.34');
+        card.setAttribute('height', '0.48');
+        card.setAttribute('depth', '0.01');
+        card.setAttribute('position', `${pStartX + idx * spacing} ${isSel ? 0.14 : 0} ${idx * 0.004}`);
+        card.setAttribute('color', isSel ? '#fef08a' : '#ffffff');
+        card.setAttribute('src', getCardImagePath(c));
+
+        if (phase === 'DRAW') {
+          card.classList.add('clickable');
+          card.addEventListener('click', () => {
+            if (phase !== 'DRAW') return;
+            if (selectedIndices.includes(idx)) {
+              selectedIndices = selectedIndices.filter(i => i !== idx);
+            } else {
+              selectedIndices.push(idx);
+            }
+            renderHands(false);
+            updateControls();
+          });
+        }
+        playerHandEl.appendChild(card);
+      });
+    }
+
+    function updateControls() {
+      betBtns.forEach(btn => {
+        const amt = Number(btn.dataset.bet);
+        btn.style.display = (phase === 'BET') ? 'inline-block' : 'none';
+        btn.disabled = amt > chips;
+      });
+      btnDraw.style.display = (phase === 'DRAW') ? 'inline-block' : 'none';
+      btnDraw.disabled = (selectedIndices.length === 0);
+      btnDraw.textContent = selectedIndices.length > 0
+        ? `選択した ${selectedIndices.length} 枚を交換`
+        : '選択したカードを交換';
+
+      btnStand.style.display = (phase === 'DRAW') ? 'inline-block' : 'none';
+      btnNext.style.display = (phase === 'RESULT' && chips >= 100) ? 'inline-block' : 'none';
+      btnReset.style.display = (phase === 'RESULT' && chips < 100) ? 'inline-block' : 'none';
+    }
+
+    function enterBetPhase() {
+      phase = 'BET';
+      currentBet = 0;
+      selectedIndices = [];
+      playerHand = [];
+      cpuHand = [];
+      renderHands(false);
+      updateStats();
+      updateControls();
+      setHud('賭け金を選んでください', `現在のチップ：${chips}`);
+    }
+
+    function startRound(betAmount) {
+      if (betAmount > chips) return;
+      currentBet = betAmount;
+      chips -= betAmount;
+      deck = createDeck();
+      playerHand = [deck.pop(), deck.pop(), deck.pop(), deck.pop(), deck.pop()];
+      cpuHand = [deck.pop(), deck.pop(), deck.pop(), deck.pop(), deck.pop()];
+      selectedIndices = [];
+      phase = 'DRAW';
+
+      renderHands(false);
+      updateStats();
+      updateControls();
+
+      const myEval = evaluateHand(playerHand);
+      setHud(`現在の役：${myEval.name}`, '交換したいカードをクリックしてください（右上の「？ 役一覧」で確認できます）');
+    }
+
+    function cpuDrawCards() {
+      const evalCpu = evaluateHand(cpuHand);
+      if (evalCpu.rank >= 4) return;
+
+      const counts = {};
+      cpuHand.forEach(c => { counts[c.num] = (counts[c.num] || 0) + 1; });
+
+      for (let i = 0; i < cpuHand.length; i++) {
+        if (counts[cpuHand[i].num] === 1 && deck.length > 0) {
+          if (evalCpu.rank === 0 && RANK_VALUE[cpuHand[i].num] >= 13) continue;
+          cpuHand[i] = deck.pop();
+        }
+      }
+    }
+
+    function finishDraw(doExchange) {
+      if (phase !== 'DRAW') return;
+      phase = 'RESULT';
+
+      if (doExchange && selectedIndices.length > 0) {
+        selectedIndices.forEach(idx => {
+          playerHand[idx] = deck.pop();
+        });
+      }
+      selectedIndices = [];
+      cpuDrawCards();
+
+      const pEval = evaluateHand(playerHand);
+      const cEval = evaluateHand(cpuHand);
+      const cmp = compareHands(pEval, cEval);
+
+      renderHands(true);
+
+      if (cmp > 0) {
+        wins++;
+        const payout = currentBet * 2;
+        chips += payout;
+        setHud(`あなたの勝ち！（+${currentBet}チップ）`, `あなた：${pEval.name} ／ ディーラー：${cEval.name}`);
+      } else if (cmp < 0) {
+        losses++;
+        setHud(`あなたの負け…（-${currentBet}チップ）`, `あなた：${pEval.name} ／ ディーラー：${cEval.name}`);
+      } else {
+        draws++;
+        chips += currentBet;
+        setHud('引き分け！（賭け金が戻ります）', `あなた：${pEval.name} ／ ディーラー：${cEval.name}`);
+      }
+
+      updateStats();
+      updateControls();
+    }
+
+    // ？ボタンの開閉
+    btnHelp.addEventListener('click', () => {
+      renderHelpModal();
+      helpOverlay.style.display = 'flex';
+    });
+    btnHelpClose.addEventListener('click', () => {
+      helpOverlay.style.display = 'none';
+    });
+    helpOverlay.addEventListener('click', (e) => {
+      if (e.target === helpOverlay) helpOverlay.style.display = 'none';
+    });
+
+    btnStart.addEventListener('click', () => {
+      startOverlay.style.display = 'none';
+      controls.style.display = 'flex';
+      enterBetPhase();
+    });
+
+    betBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (phase !== 'BET') return;
+        startRound(Number(btn.dataset.bet));
+      });
+    });
+
+    btnDraw.addEventListener('click', () => finishDraw(true));
+    btnStand.addEventListener('click', () => finishDraw(false));
+    btnNext.addEventListener('click', enterBetPhase);
+    btnReset.addEventListener('click', () => {
+      chips = 1000;
+      wins = 0;
+      losses = 0;
+      draws = 0;
+      enterBetPhase();
+    });
+  </script>
+</body>
+</html>

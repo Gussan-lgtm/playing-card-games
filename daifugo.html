@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>トランプゲーム集（大富豪・3回戦ポイント制）</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    }
+
+    /* 戻るボタン */
+    #back-link {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 1001;
+      background: rgba(17, 24, 39, 0.85);
+      color: #f8fafc;
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    #back-link:hover {
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    /* 上部メッセージHUD */
+    #hud {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      background: rgba(17, 24, 39, 0.88);
+      color: #fef08a;
+      padding: 12px 24px;
+      border-radius: 12px;
+      border: 2px solid #facc15;
+      font-size: 18px;
+      font-weight: bold;
+      text-align: center;
+      pointer-events: none;
+      min-width: 380px;
+    }
+    #hud-sub {
+      color: #e5e7eb;
+      font-size: 14px;
+      font-weight: normal;
+      margin-top: 4px;
+    }
+
+    /* ステータス表示（右上） */
+    #status-board {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 999;
+      background: rgba(17, 24, 39, 0.85);
+      color: #e2e8f0;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      font-size: 13px;
+      line-height: 1.7;
+      min-width: 220px;
+    }
+    #round-badge {
+      background: #2563eb;
+      color: #fff;
+      font-weight: bold;
+      text-align: center;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+    #rev-badge {
+      display: none;
+      background: #dc2626;
+      color: #fff;
+      font-weight: bold;
+      text-align: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+    .role-tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 4px;
+      font-weight: bold;
+      color: #0f172a;
+    }
+    .role-0 { background: #facc15; } /* 大富豪 */
+    .role-1 { background: #93c5fd; } /* 富豪 */
+    .role-2 { background: #cbd5e1; } /* 貧民 */
+    .role-3 { background: #fca5a5; } /* 大貧民 */
+    .pt-tag {
+      color: #38bdf8;
+      font-weight: bold;
+      margin-left: 4px;
+    }
+
+    /* 操作ボタン */
+    #controls {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      display: none;
+      gap: 14px;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 28px;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+      transition: transform 0.1s ease;
+    }
+    .btn:active {
+      transform: scale(0.96);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    #btn-play {
+      background: #16a34a;
+    }
+    #btn-play:hover:not(:disabled) {
+      background: #22c55e;
+    }
+    #btn-pass {
+      background: #dc2626;
+    }
+    #btn-pass:hover:not(:disabled) {
+      background: #ef4444;
+    }
+    #btn-give {
+      background: #d97706;
+      display: none;
+    }
+    #btn-give:hover:not(:disabled) {
+      background: #f59e0b;
+    }
+    #btn-next-round {
+      background: #2563eb;
+      display: none;
+    }
+    #btn-next-round:hover {
+      background: #3b82f6;
+    }
+    #btn-retry {
+      background: #2563eb;
+      display: none;
+    }
+    #btn-retry:hover {
+      background: #3b82f6;
+    }
+
+    /* スタート画面 */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.5);
+    }
+    #menu-box {
+      background: #111827;
+      border: 2px solid #60a5fa;
+      border-radius: 16px;
+      padding: 28px 36px;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+      max-width: 540px;
+    }
+    #menu-box h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      color: #fde047;
+    }
+    #menu-box p {
+      margin: 0 0 20px;
+      color: #d1d5db;
+      font-size: 14px;
+      line-height: 1.75;
+    }
+    #btn-start {
+      background: #2563eb;
+    }
+    #btn-start:hover {
+      background: #3b82f6;
+    }
+  </style>
+</head>
+<body>
+  <a id="back-link" href="toranpu-select.html">← 選択画面へ戻る</a>
+
+  <div id="hud">
+    <div id="hud-main">大富豪（全3回戦・ポイント制）</div>
+    <div id="hud-sub">「ゲームをはじめる」を押してください</div>
+  </div>
+
+  <div id="status-board">
+    <div id="round-badge">1 / 3 回戦</div>
+    <div id="rev-badge">🔥 革命中！</div>
+    <div id="stat-p0">あなた: -枚 (0pt)</div>
+    <div id="stat-p1">赤丸: -枚 (0pt)</div>
+    <div id="stat-p2">ジャッキー: -枚 (0pt)</div>
+    <div id="stat-p3">ニャミー: -枚 (0pt)</div>
+  </div>
+
+  <div id="start-overlay">
+    <div id="menu-box">
+      <h1>大富豪（全3回戦・ポイント制）</h1>
+      <p>
+        手札をクリックで選んで（複数選択OK）出そう！<br>
+        <strong>強さ：</strong>3 &lt; 4 &lt; ... &lt; K &lt; A &lt; 2 &lt; ジョーカー<br>
+        <strong>特殊ルール：</strong>8切り・革命・革命返し・スペ3返し・都落ち・カード交換<br>
+        <strong>ポイント：</strong>大富豪 <strong>3点</strong> ／ 富豪 <strong>2点</strong> ／ 貧民 <strong>1点</strong> ／ 大貧民 <strong>0点</strong><br>
+        <strong>優勝条件：</strong>全3回戦の<strong>合計ポイントが最も多い人</strong>が優勝！
+      </p>
+      <button id="btn-start" class="btn">ゲームをはじめる</button>
+    </div>
+  </div>
+
+  <div id="controls">
+    <button id="btn-play" class="btn">選択したカードを出す</button>
+    <button id="btn-pass" class="btn">パス</button>
+    <button id="btn-give" class="btn">このカードを渡す</button>
+    <button id="btn-next-round" class="btn">次の回戦（カード交換）へ</button>
+    <button id="btn-retry" class="btn">最初から遊ぶ</button>
+  </div>
+
+  <!-- 3D / VR シーン -->
+  <a-scene background="color: #1f2937"
+           cursor="rayOrigin: mouse"
+           raycaster="objects: .clickable">
+
+    <!-- 見やすい斜め上からの視点 -->
+    <a-entity id="player-rig" position="0 2.5 2.5" rotation="-38 0 0">
+      <a-camera position="0 0 0" look-controls wasd-controls></a-camera>
+      <a-entity laser-controls="hand: right" raycaster="objects: .clickable"></a-entity>
+    </a-entity>
+
+    <!-- 照明 -->
+    <a-light type="ambient" color="#d1d5db" intensity="0.8"></a-light>
+    <a-light type="directional" position="2 6 3" intensity="0.85"></a-light>
+
+    <!-- 床 -->
+    <a-plane rotation="-90 0 0" width="16" height="16" color="#374151"></a-plane>
+
+    <!-- 机 -->
+    <a-entity id="table" position="0 0 0">
+      <a-box position="0 0.78 0" width="3.4" height="0.06" depth="2.4" color="#14532d"></a-box>
+      <a-cylinder position="-1.5 0.39 -1.0" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+      <a-cylinder position="1.5 0.39 -1.0" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+      <a-cylinder position="-1.5 0.39 1.0" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+      <a-cylinder position="1.5 0.39 1.0" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+
+      <!-- 場のカード（中央） -->
+      <a-entity id="field-cards" position="0 0.83 0" rotation="-90 0 0"></a-entity>
+
+      <!-- プレイヤーの手札（手前） -->
+      <a-entity id="player-hand" position="0 1.05 1.15" rotation="-25 0 0"></a-entity>
+
+      <!-- ロボットたちの手札（裏向き） -->
+      <!-- 赤丸（左）の手札 -->
+      <a-entity id="hand-p1" position="-1.55 1.0 0" rotation="0 90 0"></a-entity>
+      <!-- ジャッキー（奥）の手札 -->
+      <a-entity id="hand-p2" position="0 1.0 -1.15" rotation="0 0 0"></a-entity>
+      <!-- ニャミー（右）の手札 -->
+      <a-entity id="hand-p3" position="1.55 1.0 0" rotation="0 -90 0"></a-entity>
+    </a-entity>
+
+    <!-- 赤丸（左・西）：円筒ボディ＋モノアイ（首固定・アームなし） -->
+    <a-entity id="robot-west" position="-2.05 0 0" rotation="0 90 0">
+      <!-- ボディ -->
+      <a-cylinder position="0 0.75 0" radius="0.28" height="0.72" color="#dc2626"></a-cylinder>
+      <a-torus position="0 0.96 0" rotation="90 0 0" radius="0.29" radius-tubular="0.03" color="#991b1b"></a-torus>
+      <a-box position="0 0.8 0.27" width="0.2" height="0.2" depth="0.04" color="#fca5a5"></a-box>
+      <!-- 頭（固定） -->
+      <a-entity id="head-west" position="0 1.24 0">
+        <a-sphere position="0 0.02 0" radius="0.21" color="#ef4444"></a-sphere>
+        <a-box position="0 0.04 0.16" width="0.28" height="0.08" depth="0.08" color="#111827"></a-box>
+        <a-sphere position="0 0.04 0.205" radius="0.042" color="#fde047"></a-sphere>
+        <a-cylinder position="-0.22 0.02 0" rotation="0 0 90" radius="0.06" height="0.06" color="#f8fafc"></a-cylinder>
+        <a-cylinder position="0.22 0.02 0" rotation="0 0 90" radius="0.06" height="0.06" color="#f8fafc"></a-cylinder>
+      </a-entity>
+      <a-text value="AKAMARU" align="center" position="0 1.72 0" color="#fecaca" scale="0.55 0.55 0.55"></a-text>
+    </a-entity>
+
+    <!-- ジャッキー（奥・北）：レトロ箱型＋バイザー＋胸ランプ（首固定・アームなし） -->
+    <a-entity id="robot-north" position="0 0 -1.6" rotation="0 0 0">
+      <!-- ボディ -->
+      <a-box position="0 0.75 0" width="0.56" height="0.7" depth="0.36" color="#2563eb"></a-box>
+      <!-- 胸のパネルとランプ -->
+      <a-box position="0 0.86 0.185" width="0.28" height="0.16" depth="0.02" color="#1e3a8a"></a-box>
+      <a-sphere position="-0.07 0.86 0.2" radius="0.028" color="#22c55e"></a-sphere>
+      <a-sphere position="0 0.86 0.2" radius="0.028" color="#facc15"></a-sphere>
+      <a-sphere position="0.07 0.86 0.2" radius="0.028" color="#ef4444"></a-sphere>
+      <!-- 肩のパーツのみ -->
+      <a-cylinder position="-0.32 0.92 0" rotation="0 0 90" radius="0.06" height="0.12" color="#93c5fd"></a-cylinder>
+      <a-cylinder position="0.32 0.92 0" rotation="0 0 90" radius="0.06" height="0.12" color="#93c5fd"></a-cylinder>
+      <!-- 頭（固定） -->
+      <a-entity id="head-north" position="0 1.28 0">
+        <a-box width="0.4" height="0.32" depth="0.32" color="#60a5fa"></a-box>
+        <a-box position="0 0.03 0.162" width="0.28" height="0.09" depth="0.02" color="#0f172a"></a-box>
+        <a-box position="-0.07 0.03 0.175" width="0.07" height="0.035" depth="0.01" color="#38bdf8"></a-box>
+        <a-box position="0.07 0.03 0.175" width="0.07" height="0.035" depth="0.01" color="#38bdf8"></a-box>
+        <a-cylinder position="0 0.25 0" radius="0.015" height="0.18" color="#cbd5e1"></a-cylinder>
+        <a-sphere position="0 0.35 0" radius="0.042" color="#f59e0b"></a-sphere>
+      </a-entity>
+      <a-text value="JACKY" align="center" position="0 1.78 0" color="#bfdbfe" scale="0.55 0.55 0.55"></a-text>
+    </a-entity>
+
+    <!-- ニャミー（右・東）：スリムボディ＋ネコ耳＋リボン（首固定・アームなし） -->
+    <a-entity id="robot-east" position="2.05 0 0" rotation="0 -90 0">
+      <!-- ボディ -->
+      <a-cone position="0 0.76 0" radius-bottom="0.32" radius-top="0.18" height="0.72" color="#059669"></a-cone>
+      <!-- リボン風の襟 -->
+      <a-cone position="-0.08 1.05 0.16" rotation="0 0 -90" radius-bottom="0.06" radius-top="0.01" height="0.12" color="#f472b6"></a-cone>
+      <a-cone position="0.08 1.05 0.16" rotation="0 0 90" radius-bottom="0.06" radius-top="0.01" height="0.12" color="#f472b6"></a-cone>
+      <!-- 頭（固定） -->
+      <a-entity id="head-east" position="0 1.27 0">
+        <a-box width="0.36" height="0.3" depth="0.3" color="#34d399"></a-box>
+        <a-cone position="-0.12 0.22 0" radius-bottom="0.07" radius-top="0.01" height="0.16" color="#10b981"></a-cone>
+        <a-cone position="0.12 0.22 0" radius-bottom="0.07" radius-top="0.01" height="0.16" color="#10b981"></a-cone>
+        <a-sphere position="-0.09 0.04 0.155" radius="0.036" color="#111827"></a-sphere>
+        <a-sphere position="0.09 0.04 0.155" radius="0.036" color="#111827"></a-sphere>
+        <a-sphere position="-0.12 -0.02 0.155" radius="0.024" color="#f9a8d4"></a-sphere>
+        <a-sphere position="0.12 -0.02 0.155" radius="0.024" color="#f9a8d4"></a-sphere>
+        <a-box position="0 -0.05 0.155" width="0.08" height="0.018" depth="0.01" color="#111827"></a-box>
+      </a-entity>
+      <a-text value="NYAMY" align="center" position="0 1.75 0" color="#a7f3d0" scale="0.55 0.55 0.55"></a-text>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    const hudMain = document.getElementById('hud-main');
+    const hudSub = document.getElementById('hud-sub');
+    const startOverlay = document.getElementById('start-overlay');
+    const controls = document.getElementById('controls');
+    const btnStart = document.getElementById('btn-start');
+    const btnPlay = document.getElementById('btn-play');
+    const btnPass = document.getElementById('btn-pass');
+    const btnGive = document.getElementById('btn-give');
+    const btnNextRound = document.getElementById('btn-next-round');
+    const btnRetry = document.getElementById('btn-retry');
+    const revBadge = document.getElementById('rev-badge');
+    const roundBadge = document.getElementById('round-badge');
+
+    const fieldCardsEl = document.getElementById('field-cards');
+    const playerHandEl = document.getElementById('player-hand');
+
+    const NAMES = ['あなた', '赤丸', 'ジャッキー', 'ニャミー'];
+    const ROLE_NAMES = ['大富豪', '富豪', '貧民', '大貧民'];
+    const ROLE_POINTS = [3, 2, 1, 0]; // 大富豪:3点, 富豪:2点, 貧民:1点, 大貧民:0点
+    const MAX_ROUNDS = 3;
+    const BACK_IMAGE = 'トランプ/トランプback.jpeg';
+
+    // 大富豪の強さ（3が最弱=3、2が15、JOKERが最強=99）
+    const STRENGTH_MAP = {
+      '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10,
+      'J': 11, 'Q': 12, 'K': 13, '1': 14, '2': 15, 'JOKER': 99
+    };
+
+    let currentRound = 1;
+    let totalPoints = [0, 0, 0, 0]; // 各プレイヤーの合計ポイント
+    let prevRoles = null; // 前回の順位 [大富豪idx, 富豪idx, 貧民idx, 大貧民idx]
+    let hands = [[], [], [], []];
+    let selectedIndices = [];
+    let field = null;
+    let currentPlayer = 0;
+    let lastPlayer = -1;
+    let passCount = 0;
+    let isRevolution = false;
+    let rankings = []; // 上がった順（都落ちした人は強制的に大貧民）
+    let miyakoOchiPlayer = -1;
+    let isGameOver = false;
+
+    // カード交換モード用
+    let isExchangeMode = false;
+    let exchangeNeedCount = 0;
+    let exchangeTargetIdx = -1;
+
+    function setHud(main, sub = '') {
+      hudMain.textContent = main;
+      hudSub.textContent = sub;
+    }
+
+    function getCardImagePath(cardObj) {
+      if (cardObj.suit === 'JOKER') {
+        return 'トランプ/Joker.jpeg';
+      }
+      let ext = 'jpeg';
+      if (cardObj.suit === '♠') {
+        ext = (cardObj.num === '3') ? 'webp' : 'png';
+      }
+      return `トランプ/${cardObj.suit}${cardObj.num}.${ext}`;
+    }
+
+    function getStrength(cardObj) {
+      const base = STRENGTH_MAP[cardObj.num];
+      if (base === 99) return 99;
+      return isRevolution ? -base : base;
+    }
+
+    function sortHand(hand) {
+      hand.sort((a, b) => {
+        const sa = STRENGTH_MAP[a.num];
+        const sb = STRENGTH_MAP[b.num];
+        if (sa === 99) return 1;
+        if (sb === 99) return -1;
+        return isRevolution ? sb - sa : sa - sb;
+      });
+    }
+
+    function createDeck() {
+      const suits = ['♠', '♡', '♣', '♦'];
+      const nums = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', '1', '2'];
+      const deck = [];
+      suits.forEach(s => nums.forEach(n => deck.push({ suit: s, num: n })));
+      deck.push({ suit: 'JOKER', num: 'JOKER' });
+      deck.push({ suit: 'JOKER', num: 'JOKER' });
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    function isFieldSingleJoker() {
+      return field && field.count === 1 && field.cards[0].suit === 'JOKER';
+    }
+
+    function isSpade3Single(cardsToPlay) {
+      return cardsToPlay.length === 1 && cardsToPlay[0].suit === '♠' && cardsToPlay[0].num === '3';
+    }
+
+    function getFinalRolesArray() {
+      const arr = [...rankings];
+      if (miyakoOchiPlayer !== -1 && !arr.includes(miyakoOchiPlayer)) {
+        arr.push(miyakoOchiPlayer);
+      }
+      return arr;
+    }
+
+    function isPlayerOut(pIdx) {
+      return rankings.includes(pIdx) || pIdx === miyakoOchiPlayer;
+    }
+
+    function updateStatusBoard() {
+      roundBadge.textContent = `${currentRound} / ${MAX_ROUNDS} 回戦`;
+      revBadge.style.display = isRevolution ? 'block' : 'none';
+
+      for (let i = 0; i < 4; i++) {
+        const el = document.getElementById(`stat-p${i}`);
+        const ptHtml = `<span class="pt-tag">${totalPoints[i]}pt</span>`;
+        let roleHtml = '';
+
+        if (i === miyakoOchiPlayer) {
+          roleHtml = ` <span class="role-tag role-3">都落ち</span>`;
+          el.innerHTML = `${NAMES[i]}: 脱落 ${ptHtml}${roleHtml}`;
+          continue;
+        }
+
+        const showRoles = (rankings.length + (miyakoOchiPlayer !== -1 ? 1 : 0) === 4)
+          ? getFinalRolesArray()
+          : prevRoles;
+        if (showRoles) {
+          const rIdx = showRoles.indexOf(i);
+          if (rIdx !== -1) {
+            roleHtml = ` <span class="role-tag role-${rIdx}">${ROLE_NAMES[rIdx]}</span>`;
+          }
+        }
+
+        const finIdx = rankings.indexOf(i);
+        if (finIdx !== -1) {
+          el.innerHTML = `${NAMES[i]}: あがり ${ptHtml}${roleHtml}`;
+        } else {
+          const mark = (!isExchangeMode && i === currentPlayer && !isGameOver) ? '▶ ' : '';
+          el.innerHTML = `${mark}${NAMES[i]}: ${hands[i].length}枚 ${ptHtml}${roleHtml}`;
+        }
+      }
+    }
+
+    function renderField() {
+      fieldCardsEl.innerHTML = '';
+      if (!field || field.cards.length === 0) return;
+
+      const spacing = 0.28;
+      const startX = -((field.cards.length - 1) * spacing) / 2;
+      field.cards.forEach((c, idx) => {
+        const card = document.createElement('a-box');
+        card.setAttribute('width', '0.28');
+        card.setAttribute('height', '0.40');
+        card.setAttribute('depth', '0.008');
+        card.setAttribute('position', `${startX + idx * spacing} 0 ${idx * 0.004}`);
+        card.setAttribute('color', '#ffffff');
+        card.setAttribute('src', getCardImagePath(c));
+        fieldCardsEl.appendChild(card);
+      });
+    }
+
+    // ロボットたち（p1〜p3）の手札を裏向きで並べる関数
+    function renderCpuHands() {
+      for (let i = 1; i <= 3; i++) {
+        const container = document.getElementById(`hand-p${i}`);
+        if (!container) continue;
+        container.innerHTML = '';
+
+        const count = hands[i].length;
+        if (count === 0) continue;
+
+        const spacing = Math.min(0.14, 1.4 / Math.max(1, count));
+        const startX = -((count - 1) * spacing) / 2;
+
+        for (let idx = 0; idx < count; idx++) {
+          const card = document.createElement('a-box');
+          card.setAttribute('width', '0.18');
+          card.setAttribute('height', '0.26');
+          card.setAttribute('depth', '0.006');
+          card.setAttribute('position', `${startX + idx * spacing} 0 ${idx * 0.003}`);
+          card.setAttribute('color', '#ffffff');
+          card.setAttribute('src', BACK_IMAGE);
+          container.appendChild(card);
+        }
+      }
+    }
+
+    // 自分の手札（表面：カード絵柄 ／ 裏面：トランプback.jpeg）
+    function renderPlayerHand() {
+      playerHandEl.innerHTML = '';
+      const hand = hands[0];
+      const spacing = Math.min(0.24, 2.5 / Math.max(1, hand.length));
+      const startX = -((hand.length - 1) * spacing) / 2;
+
+      hand.forEach((c, idx) => {
+        const isSel = selectedIndices.includes(idx);
+
+        // 表裏2枚をまとめるグループ
+        const cardGroup = document.createElement('a-entity');
+        cardGroup.setAttribute('position', `${startX + idx * spacing} ${isSel ? 0.14 : 0} ${idx * 0.006}`);
+
+        // 【表面】プレイヤー側を向く面（表の絵柄）
+        const front = document.createElement('a-plane');
+        front.setAttribute('width', '0.24');
+        front.setAttribute('height', '0.35');
+        front.setAttribute('position', '0 0 0.002');
+        front.setAttribute('color', isSel ? '#fef08a' : '#ffffff');
+        front.setAttribute('src', getCardImagePath(c));
+        front.setAttribute('material', 'side: front');
+        front.classList.add('clickable');
+
+        front.addEventListener('click', () => {
+          if (isGameOver) return;
+          if (isExchangeMode) {
+            if (selectedIndices.includes(idx)) {
+              selectedIndices = selectedIndices.filter(i => i !== idx);
+            } else if (selectedIndices.length < exchangeNeedCount) {
+              selectedIndices.push(idx);
+            }
+            renderPlayerHand();
+            updateButtons();
+            return;
+          }
+
+          if (currentPlayer !== 0 || isPlayerOut(0)) return;
+          if (selectedIndices.includes(idx)) {
+            selectedIndices = selectedIndices.filter(i => i !== idx);
+          } else {
+            selectedIndices.push(idx);
+          }
+          renderPlayerHand();
+          updateButtons();
+        });
+
+        // 【裏面】反対側を向く面（トランプback.jpeg）
+        const back = document.createElement('a-plane');
+        back.setAttribute('width', '0.24');
+        back.setAttribute('height', '0.35');
+        back.setAttribute('position', '0 0 -0.002');
+        back.setAttribute('rotation', '0 180 0');
+        back.setAttribute('color', '#ffffff');
+        back.setAttribute('src', BACK_IMAGE);
+        back.setAttribute('material', 'side: front');
+
+        cardGroup.appendChild(front);
+        cardGroup.appendChild(back);
+        playerHandEl.appendChild(cardGroup);
+      });
+      updateButtons();
+      renderCpuHands();
+    }
+
+    function updateButtons() {
+      if (isGameOver) {
+        btnPlay.style.display = 'none';
+        btnPass.style.display = 'none';
+        btnGive.style.display = 'none';
+        return;
+      }
+
+      if (isExchangeMode) {
+        btnPlay.style.display = 'none';
+        btnPass.style.display = 'none';
+        btnNextRound.style.display = 'none';
+        btnRetry.style.display = 'none';
+        btnGive.style.display = 'inline-block';
+        btnGive.disabled = (selectedIndices.length !== exchangeNeedCount);
+        btnGive.textContent = `選択した ${exchangeNeedCount} 枚を渡す（${selectedIndices.length}/${exchangeNeedCount}）`;
+        return;
+      }
+
+      btnGive.style.display = 'none';
+      btnNextRound.style.display = 'none';
+      btnRetry.style.display = 'none';
+      btnPlay.style.display = 'inline-block';
+      btnPass.style.display = 'inline-block';
+
+      const isMyTurn = (currentPlayer === 0 && !isPlayerOut(0));
+      btnPlay.disabled = !isMyTurn || selectedIndices.length === 0;
+      btnPass.disabled = !isMyTurn;
+    }
+
+    function takeStrongestCards(hand, count) {
+      const taken = [];
+      for (let i = 0; i < count; i++) {
+        if (hand.length === 0) break;
+        let maxIdx = 0;
+        let maxVal = -999;
+        hand.forEach((c, idx) => {
+          const val = STRENGTH_MAP[c.num];
+          if (val > maxVal) {
+            maxVal = val;
+            maxIdx = idx;
+          }
+        });
+        taken.push(hand.splice(maxIdx, 1)[0]);
+      }
+      return taken;
+    }
+
+    function takeWeakestCards(hand, count) {
+      const taken = [];
+      for (let i = 0; i < count; i++) {
+        if (hand.length === 0) break;
+        let minIdx = 0;
+        let minVal = 999;
+        hand.forEach((c, idx) => {
+          const val = STRENGTH_MAP[c.num];
+          if (val < minVal) {
+            minVal = val;
+            minIdx = idx;
+          }
+        });
+        taken.push(hand.splice(minIdx, 1)[0]);
+      }
+      return taken;
+    }
+
+    function startCardExchange() {
+      const daifugo = prevRoles[0];
+      const fugo = prevRoles[1];
+      const hinmin = prevRoles[2];
+      const daihinmin = prevRoles[3];
+
+      const fromDaihinmin = takeStrongestCards(hands[daihinmin], 2);
+      const fromHinmin = takeStrongestCards(hands[hinmin], 1);
+
+      hands[daifugo].push(...fromDaihinmin);
+      hands[fugo].push(...fromHinmin);
+
+      if (daifugo !== 0) {
+        const ret = takeWeakestCards(hands[daifugo], 2);
+        hands[daihinmin].push(...ret);
+      }
+      if (fugo !== 0) {
+        const ret = takeWeakestCards(hands[fugo], 1);
+        hands[hinmin].push(...ret);
+      }
+
+      hands.forEach(h => sortHand(h));
+
+      if (daifugo === 0 || fugo === 0) {
+        isExchangeMode = true;
+        exchangeNeedCount = (daifugo === 0) ? 2 : 1;
+        exchangeTargetIdx = (daifugo === 0) ? daihinmin : hinmin;
+        selectedIndices = [];
+        renderPlayerHand();
+        updateStatusBoard();
+        const myRole = (daifugo === 0) ? '大富豪' : '富豪';
+        const targetRole = (daifugo === 0) ? '大貧民' : '貧民';
+        setHud(`カード交換（あなたは${myRole}）`, `${targetRole}（${NAMES[exchangeTargetIdx]}）に渡す好きなカードを ${exchangeNeedCount}枚 選んでください`);
+      } else {
+        isExchangeMode = false;
+        selectedIndices = [];
+        renderPlayerHand();
+        updateStatusBoard();
+        const myRole = (hinmin === 0) ? '貧民' : '大貧民';
+        setHud(`カード交換完了！（あなたは${myRole}）`, '強いカードを渡し、上位の人からカードを受け取りました');
+        setTimeout(() => {
+          currentPlayer = daihinmin;
+          proceedTurn();
+        }, 1800);
+      }
+    }
+
+    function confirmGiveCards() {
+      if (!isExchangeMode || selectedIndices.length !== exchangeNeedCount) return;
+      const toGive = [];
+      selectedIndices.sort((a, b) => b - a).forEach(idx => {
+        toGive.push(hands[0].splice(idx, 1)[0]);
+      });
+      hands[exchangeTargetIdx].push(...toGive);
+      hands.forEach(h => sortHand(h));
+
+      selectedIndices = [];
+      isExchangeMode = false;
+      renderPlayerHand();
+      updateStatusBoard();
+
+      setHud('カード交換が完了しました！', `${currentRound}回戦スタート！（大貧民から始まります）`);
+      setTimeout(() => {
+        currentPlayer = prevRoles[3];
+        proceedTurn();
+      }, 1500);
+    }
+
+    function validateSelection(cardsToPlay) {
+      if (cardsToPlay.length === 0) return { ok: false, msg: 'カードを選んでください' };
+
+      if (isFieldSingleJoker() && isSpade3Single(cardsToPlay)) {
+        return { ok: true, strength: 100, count: 1, isEight: false, isSpade3Return: true };
+      }
+
+      const nonJokers = cardsToPlay.filter(c => c.suit !== 'JOKER');
+      let targetNum = 'JOKER';
+      if (nonJokers.length > 0) {
+        targetNum = nonJokers[0].num;
+        if (!nonJokers.every(c => c.num === targetNum)) {
+          return { ok: false, msg: '同じ数字のカードしか一緒に出せません' };
+        }
+      }
+
+      const playStrength = nonJokers.length > 0 ? getStrength(nonJokers[0]) : 99;
+
+      if (field) {
+        if (cardsToPlay.length !== field.count) {
+          return { ok: false, msg: `場と同じ ${field.count} 枚で出してください` };
+        }
+        if (playStrength <= field.strength) {
+          return { ok: false, msg: '場のカードより強いカードを出してください' };
+        }
+      }
+
+      return {
+        ok: true,
+        strength: playStrength,
+        count: cardsToPlay.length,
+        isEight: targetNum === '8',
+        isSpade3Return: false
+      };
+    }
+
+    function nextActivePlayer(from) {
+      let next = (from + 1) % 4;
+      let guard = 0;
+      while (isPlayerOut(next) && guard < 4) {
+        next = (next + 1) % 4;
+        guard++;
+      }
+      return next;
+    }
+
+    function countActivePlayers() {
+      let cnt = 0;
+      for (let i = 0; i < 4; i++) {
+        if (!isPlayerOut(i)) cnt++;
+      }
+      return cnt;
+    }
+
+    function playCards(playerIdx, indices) {
+      const hand = hands[playerIdx];
+      const played = indices.map(i => hand[i]);
+      const check = validateSelection(played);
+      if (!check.ok) {
+        if (playerIdx === 0) setHud('出せません', check.msg);
+        return false;
+      }
+
+      indices.sort((a, b) => b - a).forEach(i => hand.splice(i, 1));
+      selectedIndices = [];
+
+      field = { cards: played, strength: check.strength, count: check.count };
+      lastPlayer = playerIdx;
+      passCount = 0;
+
+      const labelList = played.map(c => c.num === 'JOKER' ? 'JOKER' : `${c.suit}${c.num}`).join(', ');
+      let msg = `${NAMES[playerIdx]} が [${labelList}] を出しました`;
+      let subMsg = '';
+
+      if (played.length >= 4) {
+        const wasRev = isRevolution;
+        isRevolution = !isRevolution;
+        hands.forEach(h => sortHand(h));
+        if (wasRev) {
+          msg = `革命返し！強さが元に戻りました！（${msg}）`;
+        } else {
+          msg = `革命発生！強さが逆転しました！（${msg}）`;
+        }
+      }
+
+      renderField();
+      renderPlayerHand();
+
+      if (hand.length === 0 && !rankings.includes(playerIdx)) {
+        const isFirstWinner = (rankings.length === 0);
+        rankings.push(playerIdx);
+        msg = `${NAMES[playerIdx]} が「${ROLE_NAMES[rankings.length - 1]}」であがり！`;
+
+        if (isFirstWinner && prevRoles && prevRoles[0] !== playerIdx) {
+          const prevDaifugo = prevRoles[0];
+          if (!isPlayerOut(prevDaifugo)) {
+            miyakoOchiPlayer = prevDaifugo;
+            hands[prevDaifugo] = [];
+            subMsg = `都落ち発生！前回の「大富豪」${NAMES[prevDaifugo]} が強制的に大貧民になりました！`;
+            renderPlayerHand();
+          }
+        }
+      }
+
+      if (countActivePlayers() <= 1) {
+        for (let i = 0; i < 4; i++) {
+          if (!isPlayerOut(i)) rankings.push(i);
+        }
+        finishRound();
+        return true;
+      }
+
+      if (check.isSpade3Return || check.isEight) {
+        const effectTitle = check.isSpade3Return ? 'スペ3返し！' : '8切り！';
+        const effectSub = subMsg || `${NAMES[playerIdx]} が場を流しました`;
+        setHud(effectTitle, effectSub);
+        setTimeout(() => {
+          field = null;
+          passCount = 0;
+          renderField();
+          currentPlayer = isPlayerOut(playerIdx) ? nextActivePlayer(playerIdx) : playerIdx;
+          updateStatusBoard();
+          proceedTurn();
+        }, 1050);
+        return true;
+      }
+
+      setHud(msg, subMsg);
+      currentPlayer = nextActivePlayer(playerIdx);
+      updateStatusBoard();
+      setTimeout(proceedTurn, subMsg ? 1300 : 750);
+      return true;
+    }
+
+    function passTurn(playerIdx) {
+      passCount++;
+      setHud(`${NAMES[playerIdx]} はパスしました`, '');
+      selectedIndices = [];
+      renderPlayerHand();
+
+      const activeCount = countActivePlayers();
+      if (passCount >= activeCount - 1) {
+        setTimeout(() => {
+          field = null;
+          passCount = 0;
+          renderField();
+          currentPlayer = (lastPlayer !== -1 && !isPlayerOut(lastPlayer))
+            ? lastPlayer
+            : nextActivePlayer(playerIdx);
+          setHud('場が流れました', `${NAMES[currentPlayer]} の親ターンです`);
+          updateStatusBoard();
+          setTimeout(proceedTurn, 700);
+        }, 650);
+      } else {
+        currentPlayer = nextActivePlayer(playerIdx);
+        updateStatusBoard();
+        setTimeout(proceedTurn, 650);
+      }
+    }
+
+    function cpuAct(playerIdx) {
+      const hand = hands[playerIdx];
+
+      if (isFieldSingleJoker()) {
+        const sp3Idx = hand.findIndex(c => c.suit === '♠' && c.num === '3');
+        if (sp3Idx !== -1) {
+          playCards(playerIdx, [sp3Idx]);
+          return;
+        }
+      }
+
+      const groups = {};
+      hand.forEach((c, idx) => {
+        if (!groups[c.num]) groups[c.num] = [];
+        groups[c.num].push(idx);
+      });
+
+      const needCount = field ? field.count : 1;
+      const candidates = [];
+
+      Object.keys(groups).forEach(num => {
+        if (groups[num].length >= needCount) {
+          const pickedIndices = groups[num].slice(0, needCount);
+          const pickedCards = pickedIndices.map(i => hand[i]);
+          const res = validateSelection(pickedCards);
+          if (res.ok) {
+            candidates.push({ indices: pickedIndices, strength: res.strength });
+          }
+        }
+      });
+
+      if (candidates.length > 0) {
+        candidates.sort((a, b) => a.strength - b.strength);
+        playCards(playerIdx, candidates[0].indices);
+      } else {
+        passTurn(playerIdx);
+      }
+    }
+
+    function proceedTurn() {
+      if (isGameOver || isExchangeMode) return;
+      updateStatusBoard();
+      updateButtons();
+
+      if (currentPlayer === 0) {
+        let sub = field ? `場に ${field.count}枚 出ています` : '好きなカードを出せます';
+        if (isFieldSingleJoker()) sub = 'ジョーカーが出ています（♠3で返せます！）';
+        setHud('あなたのターンです', sub);
+      } else {
+        setTimeout(() => cpuAct(currentPlayer), 650);
+      }
+    }
+
+    function finishRound() {
+      isGameOver = true;
+      const finalRoles = getFinalRolesArray();
+
+      // 順位に応じてポイント加算（大富豪3点、富豪2点、貧民1点、大貧民0点）
+      finalRoles.forEach((playerIdx, rankIdx) => {
+        totalPoints[playerIdx] += ROLE_POINTS[rankIdx];
+      });
+
+      prevRoles = [...finalRoles];
+      updateStatusBoard();
+      btnPlay.style.display = 'none';
+      btnPass.style.display = 'none';
+      btnGive.style.display = 'none';
+
+      const roundSummary = finalRoles
+        .map((pIdx, rIdx) => `${ROLE_NAMES[rIdx]}(+${ROLE_POINTS[rIdx]}pt):${NAMES[pIdx]}`)
+        .join(' / ');
+
+      if (currentRound < MAX_ROUNDS) {
+        btnNextRound.style.display = 'inline-block';
+        btnRetry.style.display = 'none';
+        const myRankIdx = finalRoles.indexOf(0);
+        setHud(
+          `${currentRound}回戦 終了！あなたは「${ROLE_NAMES[myRankIdx]}」（+${ROLE_POINTS[myRankIdx]}pt）`,
+          roundSummary
+        );
+      } else {
+        // 全3回戦終了：合計ポイントが最も高い人が優勝（同点優勝にも対応）
+        const maxPt = Math.max(...totalPoints);
+        const winners = [];
+        totalPoints.forEach((pt, idx) => {
+          if (pt === maxPt) winners.push(NAMES[idx]);
+        });
+        const totalSummary = [0, 1, 2, 3].map(i => `${NAMES[i]}:${totalPoints[i]}pt`).join(' / ');
+        const winText = winners.length > 1
+          ? `同点優勝は「${winners.join('・')}」（${maxPt}pt）！`
+          : `総合優勝は「${winners[0]}」（${maxPt}pt）！`;
+
+        btnNextRound.style.display = 'none';
+        btnRetry.style.display = 'inline-block';
+        setHud(`全3回戦終了！${winText}`, totalSummary);
+      }
+    }
+
+    function setupRound(roundNum) {
+      currentRound = roundNum;
+      const deck = createDeck();
+      hands = [[], [], [], []];
+      deck.forEach((c, idx) => hands[idx % 4].push(c));
+      isRevolution = false;
+      hands.forEach(h => sortHand(h));
+
+      field = null;
+      selectedIndices = [];
+      rankings = [];
+      miyakoOchiPlayer = -1;
+      isGameOver = false;
+      lastPlayer = -1;
+      passCount = 0;
+      renderField();
+      renderPlayerHand();
+      updateStatusBoard();
+
+      if (currentRound === 1 || !prevRoles) {
+        isExchangeMode = false;
+        currentPlayer = 0;
+        proceedTurn();
+      } else {
+        startCardExchange();
+      }
+    }
+
+    function startNewMatch() {
+      startOverlay.style.display = 'none';
+      controls.style.display = 'flex';
+      totalPoints = [0, 0, 0, 0];
+      prevRoles = null;
+      setupRound(1);
+    }
+
+    btnStart.addEventListener('click', startNewMatch);
+    btnRetry.addEventListener('click', startNewMatch);
+    btnNextRound.addEventListener('click', () => {
+      setupRound(currentRound + 1);
+    });
+    btnGive.addEventListener('click', confirmGiveCards);
+    btnPlay.addEventListener('click', () => {
+      if (currentPlayer !== 0 || isGameOver || isExchangeMode) return;
+      playCards(0, [...selectedIndices]);
+    });
+    btnPass.addEventListener('click', () => {
+      if (currentPlayer !== 0 || isGameOver || isExchangeMode) return;
+      passTurn(0);
+    });
+  </script>
+</body>
+</html>

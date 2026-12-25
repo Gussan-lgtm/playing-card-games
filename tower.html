@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>トランプの山</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+</head>
+<body style="margin: 0; overflow: hidden;">
+  <a-scene background="color: #1f2937">
+    <!-- カメラ -->
+    <a-entity position="0 1.4 1.3" rotation="-35 0 0">
+      <a-camera position="0 0 0" look-controls wasd-controls></a-camera>
+    </a-entity>
+
+    <!-- 照明 -->
+    <a-light type="ambient" color="#e5e7eb" intensity="0.85"></a-light>
+    <a-light type="directional" position="2 5 3" intensity="0.8"></a-light>
+
+    <!-- 机 -->
+    <a-box position="0 0 0" width="2.5" height="0.06" depth="2.0" color="#14532d"></a-box>
+
+    <!-- トランプの山（ここにカードが重なります） -->
+    <a-entity id="card-tower" position="0 0.03 0"></a-entity>
+  </a-scene>
+
+  <script>
+    const tower = document.getElementById('card-tower');
+    const CARD_COUNT = 52;
+    const CARD_WIDTH = 0.54;
+    const CARD_HEIGHT = 0.78;
+    const CARD_THICKNESS = 0.008;
+    const BACK_IMAGE = 'トランプ/トランプback.jpeg';
+
+    for (let i = 0; i < CARD_COUNT; i++) {
+      const y = i * CARD_THICKNESS + CARD_THICKNESS / 2;
+      const layer = document.createElement('a-box');
+      layer.setAttribute('width', CARD_WIDTH);
+      layer.setAttribute('height', CARD_THICKNESS * 0.92);
+      layer.setAttribute('depth', CARD_HEIGHT);
+      layer.setAttribute('position', `0 ${y} 0`);
+      layer.setAttribute('color', i % 2 === 0 ? '#f8fafc' : '#e2e8f0');
+
+      // 一番上のカードにだけ裏面画像を貼る
+      if (i === CARD_COUNT - 1) {
+        const topFace = document.createElement('a-plane');
+        topFace.setAttribute('width', CARD_WIDTH);
+        topFace.setAttribute('height', CARD_HEIGHT);
+        topFace.setAttribute('rotation', '-90 0 0');
+        topFace.setAttribute('position', `0 ${CARD_THICKNESS * 0.5 + 0.0005} 0`);
+        topFace.setAttribute('src', BACK_IMAGE);
+        topFace.setAttribute('color', '#ffffff');
+        layer.appendChild(topFace);
+      }
+
+      tower.appendChild(layer);
+    }
+  </script>
+</body>
+</html>

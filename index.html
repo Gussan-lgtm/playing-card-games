@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>トランプゲーム集</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 40px 32px;
+      background-color: #111625;
+      color: #f8fafc;
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", system-ui, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 画面の端に配置する装飾用トランプ画像 */
+    .deco-card {
+      position: fixed;
+      width: 130px;
+      border-radius: 10px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 1;             /* 後ろのカードが透けないように1に変更 */
+      pointer-events: none;   /* クリック操作を邪魔しない */
+      z-index: 0;             /* コンテンツの裏側に配置 */
+    }
+
+    /* 右上の2枚 */
+    .deco-tr-1 {
+      top: -18px;
+      right: 36px;
+      transform: rotate(14deg);
+    }
+    .deco-tr-2 {
+      top: 18px;
+      right: -24px;
+      transform: rotate(32deg);
+    }
+
+    /* 左下の2枚 */
+    .deco-bl-1 {
+      bottom: -24px;
+      left: -18px;
+      transform: rotate(-18deg);
+    }
+    .deco-bl-2 {
+      bottom: -30px;
+      left: 56px;
+      transform: rotate(8deg);
+    }
+
+    /* 右下の1枚 */
+    .deco-br-1 {
+      bottom: -20px;
+      right: -12px;
+      transform: rotate(-22deg);
+    }
+
+    /* メインコンテンツをトランプより前面に表示 */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .subtitle {
+      margin: 0 0 32px;
+      font-size: 16px;
+      color: #cbd5e1;
+    }
+
+    .section-title {
+      margin: 0 0 18px;
+      font-size: 20px;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      display: block;
+      background-color: #ffffff;
+      color: #0f172a;
+      text-decoration: none;
+      border-radius: 18px;
+      padding: 24px 26px;
+      min-height: 150px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-title {
+      font-size: 22px;
+      font-weight: 800;
+      margin: 0 0 10px;
+      line-height: 1.3;
+    }
+
+    /* タグ（バッジ）を横並びにする枠 */
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    /* 小さなタグの基本デザイン */
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      line-height: 1.2;
+    }
+
+    .tag-blue   { background-color: #dbeafe; color: #1d4ed8; }
+    .tag-green  { background-color: #dcfce7; color: #15803d; }
+    .tag-yellow { background-color: #fef3c7; color: #b45309; }
+    .tag-purple { background-color: #f3e8ff; color: #7e22ce; }
+    .tag-red    { background-color: #fee2e2; color: #b91c1c; }
+
+    .card-desc {
+      font-size: 14px;
+      color: #475569;
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    /* まだ作っていないゲーム用のスタイル */
+    .card.coming-soon {
+      background-color: #e2e8f0;
+      color: #64748b;
+      cursor: default;
+    }
+
+    .card.coming-soon:hover {
+      transform: none;
+      box-shadow: none;
+    }
+
+    .card.coming-soon .card-desc {
+      color: #64748b;
+    }
+
+    /* スマホなど画面が狭いときは装飾トランプを少し小さくする */
+    @media (max-width: 640px) {
+      .deco-card {
+        width: 90px;
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 画面の端の装飾トランプ画像 -->
+  <img class="deco-card deco-tr-1" src="トランプ/♠1.png" alt="">
+  <img class="deco-card deco-tr-2" src="トランプ/♡K.jpeg" alt="">
+  <img class="deco-card deco-bl-1" src="トランプ/トランプback.jpeg" alt="">
+  <img class="deco-card deco-bl-2" src="トランプ/♦Q.jpeg" alt="">
+  <img class="deco-card deco-br-1" src="トランプ/Joker.jpeg" alt="">
+
+  <div class="container">
+    <h1>トランプゲーム集</h1>
+    <p class="subtitle">ボタンを押すとゲームが開きます（ゲーム画面では「選択画面に戻る」でここに戻れます）</p>
+
+    <h2 class="section-title">ゲーム一覧</h2>
+
+    <div class="grid">
+      <!-- ババ抜き -->
+      <a class="card" href="babanuki.html">
+        <div class="card-title">ババ抜き</div>
+        <div class="tags">
+          <span class="tag tag-green">初心者向け</span>
+          <span class="tag tag-yellow">運・心理戦</span>
+        </div>
+        <p class="card-desc">babanuki.html — シンプルなババ抜き</p>
+      </a>
+
+      <!-- ブラックジャック -->
+      <a class="card" href="blackjack.html">
+        <div class="card-title">ブラックジャック</div>
+        <div class="tags">
+          <span class="tag tag-blue">1対1</span>
+          <span class="tag tag-green">初心者向け</span>
+        </div>
+        <p class="card-desc">blackjack.html — ディーラーとトランプ勝負</p>
+      </a>
+
+      <!-- 神経衰弱 -->
+      <a class="card" href="memory.html">
+        <div class="card-title">神経衰弱</div>
+        <div class="tags">
+          <span class="tag tag-purple">1人用</span>
+          <span class="tag tag-green">初心者向け</span>
+        </div>
+        <p class="card-desc">memory.html — 自分の記憶力を試す</p>
+      </a>
+
+      <!-- 大富豪 -->
+      <a class="card" href="daifugo.html">
+        <div class="card-title">大富豪</div>
+        <div class="tags">
+          <span class="tag tag-blue">4人対戦</span>
+          <span class="tag tag-red">駆け引き</span>
+        </div>
+        <p class="card-desc">daifugo.html — 8切り・革命ありの4人対戦</p>
+      </a>
+
+      <!-- ポーカー -->
+      <a class="card" href="poker.html">
+        <div class="card-title">ポーカー</div>
+        <div class="tags">
+          <span class="tag tag-blue">1対1</span>
+          <span class="tag tag-red">戦略・役作り</span>
+        </div>
+        <p class="card-desc">poker.html — 5カード・ドローポーカー</p>
+      </a>
+
+      <!-- 七並べ -->
+      <a class="card" href="sevens.html">
+        <div class="card-title">7並べ</div>
+        <div class="tags">
+          <span class="tag tag-blue">4人対戦</span>
+          <span class="tag tag-yellow">パス3回まで</span>
+        </div>
+        <p class="card-desc">sevens.html — パス3回までOKの4人対戦</p>
+      </a>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>ROBOT 2 - 赤丸</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    }
+    #back-link {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 1001;
+      background: rgba(17, 24, 39, 0.85);
+      color: #f8fafc;
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    #back-link:hover {
+      background: rgba(30, 41, 59, 0.95);
+    }
+    #info {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 1000;
+      background: rgba(17, 24, 39, 0.85);
+      color: #fecaca;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #ef4444;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <a id="back-link" href="toranpu-select.html">← 選択画面へ戻る</a>
+  <div id="info">
+    <strong>ROBOT 2</strong><br>
+    円筒ボディ / ドーム頭 / モノアイ<br>
+    <span style="font-size: 12px; color: #cbd5e1;">ドラッグで視点回転・WASDで移動</span>
+  </div>
+
+  <a-scene background="color: #1f2937">
+    <!-- カメラ -->
+    <a-entity position="0 1.2 2.2">
+      <a-camera look-controls wasd-controls></a-camera>
+    </a-entity>
+
+    <!-- 照明 -->
+    <a-light type="ambient" color="#d1d5db" intensity="0.8"></a-light>
+    <a-light type="directional" position="2 4 3" intensity="0.9"></a-light>
+
+    <!-- 床 -->
+    <a-plane rotation="-90 0 0" width="10" height="10" color="#374151"></a-plane>
+
+    <!-- ROBOT 2 本体 -->
+    <a-entity id="robot-west" position="0 0 0" rotation="0 0 0">
+      <!-- ボディ -->
+      <a-cylinder position="0 0.75 0" radius="0.28" height="0.72" color="#dc2626"></a-cylinder>
+      <a-torus position="0 0.96 0" rotation="90 0 0" radius="0.29" radius-tubular="0.03" color="#991b1b"></a-torus>
+      <a-box position="0 0.8 0.27" width="0.2" height="0.2" depth="0.04" color="#fca5a5"></a-box>
+
+      <!-- 頭（固定） -->
+      <a-entity id="head-west" position="0 1.24 0">
+        <a-sphere position="0 0.02 0" radius="0.21" color="#ef4444"></a-sphere>
+        <a-box position="0 0.04 0.16" width="0.28" height="0.08" depth="0.08" color="#111827"></a-box>
+        <a-sphere position="0 0.04 0.205" radius="0.042" color="#fde047"></a-sphere>
+        <a-cylinder position="-0.22 0.02 0" rotation="0 0 90" radius="0.06" height="0.06" color="#f8fafc"></a-cylinder>
+        <a-cylinder position="0.22 0.02 0" rotation="0 0 90" radius="0.06" height="0.06" color="#f8fafc"></a-cylinder>
+      </a-entity>
+
+      <a-text value="ROBOT 2" align="center" position="0 1.72 0" color="#fecaca" scale="0.55 0.55 0.55"></a-text>
+    </a-entity>
+  </a-scene>
+</body>
+</html>

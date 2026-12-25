@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>DEALER - ディーラー</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    }
+    #back-link {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 1001;
+      background: rgba(17, 24, 39, 0.85);
+      color: #f8fafc;
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    #back-link:hover {
+      background: rgba(30, 41, 59, 0.95);
+    }
+    #info {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 1000;
+      background: rgba(17, 24, 39, 0.85);
+      color: #fde68a;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #d97706;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <a id="back-link" href="toranpu-select.html">← 選択画面へ戻る</a>
+  <div id="info">
+    <strong>DEALER</strong><br>
+    ベスト / 蝶ネクタイ / ディーラーバイザー<br>
+    <span style="font-size: 12px; color: #cbd5e1;">ドラッグで視点回転・WASDで移動</span>
+  </div>
+
+  <a-scene background="color: #1f2937">
+    <!-- カメラ -->
+    <a-entity position="0 1.2 2.2">
+      <a-camera look-controls wasd-controls></a-camera>
+    </a-entity>
+
+    <!-- 照明 -->
+    <a-light type="ambient" color="#d1d5db" intensity="0.85"></a-light>
+    <a-light type="directional" position="2 4 3" intensity="0.9"></a-light>
+
+    <!-- 床 -->
+    <a-plane rotation="-90 0 0" width="10" height="10" color="#374151"></a-plane>
+
+    <!-- DEALER 本体 -->
+    <a-entity id="robot-dealer" position="0 0 0" rotation="0 0 0">
+      <!-- ボディ（黒いベスト） -->
+      <a-box position="0 0.75 0" width="0.54" height="0.7" depth="0.34" color="#1e293b"></a-box>
+      <!-- 白いYシャツ（正面の三角形風） -->
+      <a-box position="0 0.88 0.172" width="0.24" height="0.42" depth="0.01" color="#f8fafc"></a-box>
+      <!-- 金のボタン -->
+      <a-sphere position="0 0.84 0.18" radius="0.018" color="#facc15"></a-sphere>
+      <a-sphere position="0 0.76 0.18" radius="0.018" color="#facc15"></a-sphere>
+      <!-- 赤い蝶ネクタイ -->
+      <a-cone position="-0.065 1.03 0.182" rotation="0 0 -90" radius-bottom="0.045" radius-top="0.01" height="0.09" color="#dc2626"></a-cone>
+      <a-cone position="0.065 1.03 0.182" rotation="0 0 90" radius-bottom="0.045" radius-top="0.01" height="0.09" color="#dc2626"></a-cone>
+      <a-sphere position="0 1.03 0.185" radius="0.025" color="#b91c1c"></a-sphere>
+      <!-- 肩のパーツ（白袖） -->
+      <a-cylinder position="-0.31 0.92 0" rotation="0 0 90" radius="0.065" height="0.1" color="#f1f5f9"></a-cylinder>
+      <a-cylinder position="0.31 0.92 0" rotation="0 0 90" radius="0.065" height="0.1" color="#f1f5f9"></a-cylinder>
+
+      <!-- 頭（固定） -->
+      <a-entity id="head-dealer" position="0 1.28 0">
+        <!-- 顔 -->
+        <a-box width="0.38" height="0.32" depth="0.3" color="#e2e8f0"></a-box>
+        <!-- 目（クールな丸目＋光る瞳） -->
+        <a-box position="0 0.02 0.152" width="0.28" height="0.1" depth="0.02" color="#0f172a"></a-box>
+        <a-sphere position="-0.075 0.02 0.165" radius="0.03" color="#38bdf8"></a-sphere>
+        <a-sphere position="0.075 0.02 0.165" radius="0.03" color="#38bdf8"></a-sphere>
+        <!-- 紳士な口元（ちょびヒゲ風） -->
+        <a-box position="0 -0.08 0.155" width="0.12" height="0.022" depth="0.01" color="#334155"></a-box>
+
+        <!-- ディーラーバイザー（半透明の緑のつば） -->
+        <a-box position="0 0.11 0.02" width="0.4" height="0.06" depth="0.32" color="#0f172a"></a-box>
+        <a-box position="0 0.095 0.24" rotation="18 0 0" width="0.38" height="0.018" depth="0.18" color="#10b981" opacity="0.78"></a-box>
+      </a-entity>
+
+      <a-text value="DEALER" align="center" position="0 1.72 0" color="#fde68a" scale="0.55 0.55 0.55"></a-text>
+    </a-entity>
+  </a-scene>
+</body>
+</html>
