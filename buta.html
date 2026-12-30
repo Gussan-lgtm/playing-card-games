@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>トランプゲーム集（豚のしっぽ）</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    }
+
+    /* 戻るボタン */
+    #back-link {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 1001;
+      background: rgba(17, 24, 39, 0.85);
+      color: #f8fafc;
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    #back-link:hover {
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    /* 上部メッセージHUD */
+    #hud {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      background: rgba(17, 24, 39, 0.88);
+      color: #fef08a;
+      padding: 12px 24px;
+      border-radius: 12px;
+      border: 2px solid #facc15;
+      font-size: 18px;
+      font-weight: bold;
+      text-align: center;
+      pointer-events: none;
+      min-width: 360px;
+    }
+    #hud-sub {
+      color: #e5e7eb;
+      font-size: 14px;
+      font-weight: normal;
+      margin-top: 4px;
+    }
+
+    /* ステータス表示（右上） */
+    #status-board {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 999;
+      background: rgba(17, 24, 39, 0.85);
+      color: #e2e8f0;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      font-size: 13px;
+      line-height: 1.7;
+      min-width: 210px;
+    }
+    .deck-badge {
+      background: #2563eb;
+      color: #fff;
+      font-weight: bold;
+      text-align: center;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+
+    /* 操作ボタン */
+    #controls {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      display: none;
+      gap: 14px;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 26px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+      transition: transform 0.1s ease;
+    }
+    .btn:active {
+      transform: scale(0.96);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    #btn-play-hand {
+      background: #16a34a;
+    }
+    #btn-play-hand:hover:not(:disabled) {
+      background: #22c55e;
+    }
+    #btn-retry {
+      background: #2563eb;
+      display: none;
+    }
+    #btn-retry:hover {
+      background: #3b82f6;
+    }
+
+    /* スタート画面 */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.5);
+    }
+    #menu-box {
+      background: #111827;
+      border: 2px solid #60a5fa;
+      border-radius: 16px;
+      padding: 28px 36px;
+      text-align: center;
+      color: #fff;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+      max-width: 520px;
+    }
+    #menu-box h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      color: #fde047;
+    }
+    #menu-box p {
+      margin: 0 0 20px;
+      color: #d1d5db;
+      font-size: 14px;
+      line-height: 1.75;
+    }
+    #btn-start {
+      background: #2563eb;
+    }
+    #btn-start:hover {
+      background: #3b82f6;
+    }
+  </style>
+</head>
+<body>
+  <a id="back-link" href="index.html">← 選択画面へ戻る</a>
+
+  <div id="hud">
+    <div id="hud-main">豚のしっぽ（4人対戦）</div>
+    <div id="hud-sub">「ゲームをはじめる」を押してください</div>
+  </div>
+
+  <div id="status-board">
+    <div id="deck-badge" class="deck-badge">山札の残り: 52枚</div>
+    <div id="field-badge" style="color:#fde047; font-size:12px; margin-bottom:4px; text-align:center;">場の枚数: 0枚</div>
+    <div id="stat-p0">あなた: 0枚</div>
+    <div id="stat-p1">赤丸: 0枚</div>
+    <div id="stat-p2">ジャッキー: 0枚</div>
+    <div id="stat-p3">ニャミー: 0枚</div>
+  </div>
+
+  <div id="start-overlay">
+    <div id="menu-box">
+      <h1>豚のしっぽ</h1>
+      <p>
+        丸く並んだ山札をクリックして、中央の場に1枚ずつ出そう！<br>
+        <strong>ルール：</strong>直前のカードと<strong>同じマーク（♠・♡・♣・♦）</strong>を出すと、<br>
+        場のカードを<strong>すべて引き取る</strong>ことになります。<br>
+        手札があるときは、下のボタンで手札から1枚出すこともできます。<br>
+        <strong>勝利条件：</strong>山札がなくなったとき、<strong>手札が最も少ない人</strong>が優勝！
+      </p>
+      <button id="btn-start" class="btn">ゲームをはじめる</button>
+    </div>
+  </div>
+
+  <div id="controls">
+    <button id="btn-play-hand" class="btn" disabled>手札から1枚出す</button>
+    <button id="btn-retry" class="btn">もう一度遊ぶ</button>
+  </div>
+
+  <!-- 3D / VR シーン -->
+  <a-scene background="color: #1f2937"
+           cursor="rayOrigin: mouse"
+           raycaster="objects: .clickable">
+
+    <!-- 見やすい斜め上からの視点 -->
+    <a-entity id="player-rig" position="0 2.65 2.5" rotation="-42 0 0">
+      <a-camera position="0 0 0" look-controls wasd-controls></a-camera>
+      <a-entity laser-controls="hand: right" raycaster="objects: .clickable"></a-entity>
+    </a-entity>
+
+    <!-- 照明 -->
+    <a-light type="ambient" color="#d1d5db" intensity="0.8"></a-light>
+    <a-light type="directional" position="2 6 3" intensity="0.85"></a-light>
+
+    <!-- 床 -->
+    <a-plane rotation="-90 0 0" width="16" height="16" color="#374151"></a-plane>
+
+    <!-- 机 -->
+    <a-entity id="table" position="0 0 0">
+      <a-box position="0 0.78 0" width="3.4" height="0.06" depth="2.4" color="#14532d"></a-box>
+      <a-cylinder position="-1.5 0.39 -1.0" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+      <a-cylinder position="1.5 0.39 -1.0" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+      <a-cylinder position="-1.5 0.39 1.0" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+      <a-cylinder position="1.5 0.39 1.0" radius="0.05" height="0.78" color="#78350f"></a-cylinder>
+
+      <!-- 円形の山札（豚のしっぽ） -->
+      <a-entity id="ring-deck" position="0 0.82 0"></a-entity>
+
+      <!-- 中央の場（めくったカードを重ねる場所） -->
+      <a-entity id="center-pile" position="0 0.83 0"></a-entity>
+
+      <!-- プレイヤーの手札表示（手前） -->
+      <a-entity id="player-hand" position="0 1.02 1.15" rotation="-25 0 0"></a-entity>
+
+      <!-- ロボットたちの手札表示（裏向き） -->
+      <a-entity id="hand-p1" position="-1.55 1.0 0" rotation="0 90 0"></a-entity>
+      <a-entity id="hand-p2" position="0 1.0 -1.15" rotation="0 0 0"></a-entity>
+      <a-entity id="hand-p3" position="1.55 1.0 0" rotation="0 -90 0"></a-entity>
+    </a-entity>
+
+    <!-- 赤丸（左・西） -->
+    <a-entity id="robot-west" position="-2.05 0 0" rotation="0 90 0">
+      <a-cylinder position="0 0.75 0" radius="0.28" height="0.72" color="#dc2626"></a-cylinder>
+      <a-torus position="0 0.96 0" rotation="90 0 0" radius="0.29" radius-tubular="0.03" color="#991b1b"></a-torus>
+      <a-box position="0 0.8 0.27" width="0.2" height="0.2" depth="0.04" color="#fca5a5"></a-box>
+      <a-entity position="0 1.24 0">
+        <a-sphere position="0 0.02 0" radius="0.21" color="#ef4444"></a-sphere>
+        <a-box position="0 0.04 0.16" width="0.28" height="0.08" depth="0.08" color="#111827"></a-box>
+        <a-sphere position="0 0.04 0.205" radius="0.042" color="#fde047"></a-sphere>
+        <a-cylinder position="-0.22 0.02 0" rotation="0 0 90" radius="0.06" height="0.06" color="#f8fafc"></a-cylinder>
+        <a-cylinder position="0.22 0.02 0" rotation="0 0 90" radius="0.06" height="0.06" color="#f8fafc"></a-cylinder>
+      </a-entity>
+      <a-text value="AKAMARU" align="center" position="0 1.72 0" color="#fecaca" scale="0.55 0.55 0.55"></a-text>
+    </a-entity>
+
+    <!-- ジャッキー（奥・北） -->
+    <a-entity id="robot-north" position="0 0 -1.6" rotation="0 0 0">
+      <a-box position="0 0.75 0" width="0.56" height="0.7" depth="0.36" color="#2563eb"></a-box>
+      <a-box position="0 0.86 0.185" width="0.28" height="0.16" depth="0.02" color="#1e3a8a"></a-box>
+      <a-sphere position="-0.07 0.86 0.2" radius="0.028" color="#22c55e"></a-sphere>
+      <a-sphere position="0 0.86 0.2" radius="0.028" color="#facc15"></a-sphere>
+      <a-sphere position="0.07 0.86 0.2" radius="0.028" color="#ef4444"></a-sphere>
+      <a-cylinder position="-0.32 0.92 0" rotation="0 0 90" radius="0.06" height="0.12" color="#93c5fd"></a-cylinder>
+      <a-cylinder position="0.32 0.92 0" rotation="0 0 90" radius="0.06" height="0.12" color="#93c5fd"></a-cylinder>
+      <a-entity position="0 1.28 0">
+        <a-box width="0.4" height="0.32" depth="0.32" color="#60a5fa"></a-box>
+        <a-box position="0 0.03 0.162" width="0.28" height="0.09" depth="0.02" color="#0f172a"></a-box>
+        <a-box position="-0.07 0.03 0.175" width="0.07" height="0.035" depth="0.01" color="#38bdf8"></a-box>
+        <a-box position="0.07 0.03 0.175" width="0.07" height="0.035" depth="0.01" color="#38bdf8"></a-box>
+        <a-cylinder position="0 0.25 0" radius="0.015" height="0.18" color="#cbd5e1"></a-cylinder>
+        <a-sphere position="0 0.35 0" radius="0.042" color="#f59e0b"></a-sphere>
+      </a-entity>
+      <a-text value="JACKY" align="center" position="0 1.78 0" color="#bfdbfe" scale="0.55 0.55 0.55"></a-text>
+    </a-entity>
+
+    <!-- ニャミー（右・東） -->
+    <a-entity id="robot-east" position="2.05 0 0" rotation="0 -90 0">
+      <a-cone position="0 0.76 0" radius-bottom="0.32" radius-top="0.18" height="0.72" color="#059669"></a-cone>
+      <a-cone position="-0.08 1.05 0.16" rotation="0 0 -90" radius-bottom="0.06" radius-top="0.01" height="0.12" color="#f472b6"></a-cone>
+      <a-cone position="0.08 1.05 0.16" rotation="0 0 90" radius-bottom="0.06" radius-top="0.01" height="0.12" color="#f472b6"></a-cone>
+      <a-entity position="0 1.27 0">
+        <a-box width="0.36" height="0.3" depth="0.3" color="#34d399"></a-box>
+        <a-cone position="-0.12 0.22 0" radius-bottom="0.07" radius-top="0.01" height="0.16" color="#10b981"></a-cone>
+        <a-cone position="0.12 0.22 0" radius-bottom="0.07" radius-top="0.01" height="0.16" color="#10b981"></a-cone>
+        <a-sphere position="-0.09 0.04 0.155" radius="0.036" color="#111827"></a-sphere>
+        <a-sphere position="0.09 0.04 0.155" radius="0.036" color="#111827"></a-sphere>
+        <a-sphere position="-0.12 -0.02 0.155" radius="0.024" color="#f9a8d4"></a-sphere>
+        <a-sphere position="0.12 -0.02 0.155" radius="0.024" color="#f9a8d4"></a-sphere>
+        <a-box position="0 -0.05 0.155" width="0.08" height="0.018" depth="0.01" color="#111827"></a-box>
+      </a-entity>
+      <a-text value="NYAMY" align="center" position="0 1.75 0" color="#a7f3d0" scale="0.55 0.55 0.55"></a-text>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    const hudMain = document.getElementById('hud-main');
+    const hudSub = document.getElementById('hud-sub');
+    const startOverlay = document.getElementById('start-overlay');
+    const controls = document.getElementById('controls');
+    const btnStart = document.getElementById('btn-start');
+    const btnPlayHand = document.getElementById('btn-play-hand');
+    const btnRetry = document.getElementById('btn-retry');
+    const deckBadge = document.getElementById('deck-badge');
+    const fieldBadge = document.getElementById('field-badge');
+
+    const ringDeckEl = document.getElementById('ring-deck');
+    const centerPileEl = document.getElementById('center-pile');
+    const playerHandEl = document.getElementById('player-hand');
+
+    const NAMES = ['あなた', '赤丸', 'ジャッキー', 'ニャミー'];
+    const BACK_IMAGE = 'トランプ/トランプback.jpeg';
+
+    let ringDeck = [];     // 円形に並んだ山札（{ suit, num, el }）
+    let centerPile = [];   // 中央に出ているカード
+    let hands = [[], [], [], []];
+    let currentPlayer = 0;
+    let isGameOver = false;
+    let isBusy = false;
+
+    function setHud(main, sub = '') {
+      hudMain.textContent = main;
+      hudSub.textContent = sub;
+    }
+
+    function getCardImagePath(cardObj) {
+      let ext = 'jpeg';
+      if (cardObj.suit === '♠') {
+        ext = (cardObj.num === '3') ? 'webp' : 'png';
+      }
+      return `トランプ/${cardObj.suit}${cardObj.num}.${ext}`;
+    }
+
+    function createDeck() {
+      const suits = ['♠', '♡', '♣', '♦'];
+      const nums = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+      const deck = [];
+      suits.forEach(s => nums.forEach(n => deck.push({ suit: s, num: n })));
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      return deck;
+    }
+
+    function updateStatusBoard() {
+      deckBadge.textContent = `山札の残り: ${ringDeck.length}枚`;
+      fieldBadge.textContent = `場の枚数: ${centerPile.length}枚`;
+      for (let i = 0; i < 4; i++) {
+        const el = document.getElementById(`stat-p${i}`);
+        const mark = (i === currentPlayer && !isGameOver) ? '▶ ' : '';
+        el.textContent = `${mark}${NAMES[i]}: ${hands[i].length}枚`;
+      }
+      btnPlayHand.disabled = (isGameOver || isBusy || currentPlayer !== 0 || hands[0].length === 0);
+    }
+
+    // 円形の山札を描画（豚のしっぽ）
+    function renderRingDeck() {
+      ringDeckEl.innerHTML = '';
+      const radiusX = 0.88;
+      const radiusZ = 0.68;
+      const total = ringDeck.length;
+
+      ringDeck.forEach((c, idx) => {
+        const angle = (idx / Math.max(1, total)) * Math.PI * 2;
+        const x = Math.cos(angle) * radiusX;
+        const z = Math.sin(angle) * radiusZ;
+        const rotY = -angle * (180 / Math.PI) + 90;
+
+        const card = document.createElement('a-plane');
+        card.setAttribute('width', '0.18');
+        card.setAttribute('height', '0.26');
+        card.setAttribute('position', `${x} ${idx * 0.0005} ${z}`);
+        card.setAttribute('rotation', `-90 ${rotY} 0`);
+        card.setAttribute('color', '#ffffff');
+        card.setAttribute('src', BACK_IMAGE);
+        card.setAttribute('material', 'side: double');
+        card.classList.add('clickable');
+
+        card.addEventListener('click', () => {
+          if (isGameOver || isBusy || currentPlayer !== 0) return;
+          drawFromRing(0, idx);
+        });
+
+        card.addEventListener('mouseenter', () => {
+          if (currentPlayer === 0 && !isBusy && !isGameOver) {
+            card.setAttribute('position', `${x} ${idx * 0.0005 + 0.06} ${z}`);
+          }
+        });
+        card.addEventListener('mouseleave', () => {
+          card.setAttribute('position', `${x} ${idx * 0.0005} ${z}`);
+        });
+
+        ringDeckEl.appendChild(card);
+      });
+    }
+
+    // 中央の場のカードを描画
+    function renderCenterPile() {
+      centerPileEl.innerHTML = '';
+      if (centerPile.length === 0) return;
+
+      // 一番上とその下を少しずらして表示
+      const startIdx = Math.max(0, centerPile.length - 5);
+      for (let i = startIdx; i < centerPile.length; i++) {
+        const c = centerPile[i];
+        const card = document.createElement('a-plane');
+        card.setAttribute('width', '0.32');
+        card.setAttribute('height', '0.45');
+        const offset = (i - startIdx) * 0.004;
+        const jitterX = (i === centerPile.length - 1) ? 0 : ((i % 3) - 1) * 0.03;
+        card.setAttribute('position', `${jitterX} ${offset} 0`);
+        card.setAttribute('rotation', `-90 0 0`);
+        card.setAttribute('color', '#ffffff');
+        card.setAttribute('src', getCardImagePath(c));
+        centerPileEl.appendChild(card);
+      }
+    }
+
+    // 自分の手札（表面：絵柄 / 裏面：back）
+    function renderPlayerHand() {
+      playerHandEl.innerHTML = '';
+      const hand = hands[0];
+      const count = hand.length;
+      if (count === 0) return;
+
+      const spacing = Math.min(0.22, 2.4 / Math.max(1, count));
+      const startX = -((count - 1) * spacing) / 2;
+
+      hand.forEach((c, idx) => {
+        const group = document.createElement('a-entity');
+        group.setAttribute('position', `${startX + idx * spacing} 0 ${idx * 0.004}`);
+
+        const front = document.createElement('a-plane');
+        front.setAttribute('width', '0.20');
+        front.setAttribute('height', '0.29');
+        front.setAttribute('position', '0 0 0.002');
+        front.setAttribute('color', '#ffffff');
+        front.setAttribute('src', getCardImagePath(c));
+        front.setAttribute('material', 'side: front');
+
+        const back = document.createElement('a-plane');
+        back.setAttribute('width', '0.20');
+        back.setAttribute('height', '0.29');
+        back.setAttribute('position', '0 0 -0.002');
+        back.setAttribute('rotation', '0 180 0');
+        back.setAttribute('color', '#ffffff');
+        back.setAttribute('src', BACK_IMAGE);
+        back.setAttribute('material', 'side: front');
+
+        group.appendChild(front);
+        group.appendChild(back);
+        playerHandEl.appendChild(group);
+      });
+    }
+
+    // ロボットの手札（裏向き）
+    function renderCpuHands() {
+      for (let i = 1; i <= 3; i++) {
+        const container = document.getElementById(`hand-p${i}`);
+        if (!container) continue;
+        container.innerHTML = '';
+
+        const count = hands[i].length;
+        if (count === 0) continue;
+
+        const maxShow = Math.min(count, 12);
+        const spacing = Math.min(0.13, 1.3 / Math.max(1, maxShow));
+        const startX = -((maxShow - 1) * spacing) / 2;
+
+        for (let idx = 0; idx < maxShow; idx++) {
+          const card = document.createElement('a-box');
+          card.setAttribute('width', '0.16');
+          card.setAttribute('height', '0.23');
+          card.setAttribute('depth', '0.006');
+          card.setAttribute('position', `${startX + idx * spacing} 0 ${idx * 0.003}`);
+          card.setAttribute('color', '#ffffff');
+          card.setAttribute('src', BACK_IMAGE);
+          container.appendChild(card);
+        }
+      }
+    }
+
+    function renderAll() {
+      renderRingDeck();
+      renderCenterPile();
+      renderPlayerHand();
+      renderCpuHands();
+      updateStatusBoard();
+    }
+
+    // 場に出したカードを判定する共通処理
+    function resolvePlayedCard(playerIdx, cardObj, sourceLabel) {
+      const prevTop = centerPile.length > 0 ? centerPile[centerPile.length - 1] : null;
+      centerPile.push(cardObj);
+      renderCenterPile();
+      updateStatusBoard();
+
+      const cardName = `${cardObj.suit}${cardObj.num}`;
+
+      // 同じマークが出たら場のカードをすべて引き取る！
+      if (prevTop && prevTop.suit === cardObj.suit) {
+        setHud(
+          `同じマーク（${cardObj.suit}）！`,
+          `${NAMES[playerIdx]} が場の ${centerPile.length}枚 をすべて引き取ります…`
+        );
+        setTimeout(() => {
+          hands[playerIdx].push(...centerPile);
+          centerPile = [];
+          renderAll();
+          advanceTurn();
+        }, 1200);
+      } else {
+        setHud(
+          `${NAMES[playerIdx]} が ${sourceLabel} から [${cardName}] を出しました`,
+          prevTop ? `前のカード [${prevTop.suit}${prevTop.num}] と別マークなのでセーフ！` : '最初のカードです！'
+        );
+        setTimeout(() => {
+          advanceTurn();
+        }, 850);
+      }
+    }
+
+    function drawFromRing(playerIdx, deckIdx) {
+      if (ringDeck.length === 0) return;
+      isBusy = true;
+      updateStatusBoard();
+
+      const drawn = ringDeck.splice(deckIdx, 1)[0];
+      renderRingDeck();
+      resolvePlayedCard(playerIdx, drawn, '山札');
+    }
+
+    function playFromHand(playerIdx) {
+      if (hands[playerIdx].length === 0) return;
+      isBusy = true;
+      updateStatusBoard();
+
+      const top = hands[playerIdx].shift();
+      renderPlayerHand();
+      renderCpuHands();
+      resolvePlayedCard(playerIdx, top, '手札');
+    }
+
+    function advanceTurn() {
+      isBusy = false;
+
+      // 山札がなくなったら終了
+      if (ringDeck.length === 0) {
+        finishGame();
+        return;
+      }
+
+      currentPlayer = (currentPlayer + 1) % 4;
+      updateStatusBoard();
+
+      if (currentPlayer === 0) {
+        const sub = hands[0].length > 0
+          ? '山札をクリックするか、「手札から1枚出す」ボタンを押してください'
+          : '丸く並んだ山札から1枚クリックして出してください';
+        setHud('あなたのターンです', sub);
+      } else {
+        setTimeout(() => cpuAct(currentPlayer), 750);
+      }
+    }
+
+    function cpuAct(playerIdx) {
+      if (isGameOver || ringDeck.length === 0) return;
+
+      // 場のトップと違うマークが手札の先頭にあれば、ときどき手札から出す
+      const prevTop = centerPile.length > 0 ? centerPile[centerPile.length - 1] : null;
+      if (hands[playerIdx].length > 0 && prevTop && hands[playerIdx][0].suit !== prevTop.suit && Math.random() < 0.4) {
+        playFromHand(playerIdx);
+        return;
+      }
+
+      const randIdx = Math.floor(Math.random() * ringDeck.length);
+      drawFromRing(playerIdx, randIdx);
+    }
+
+    function finishGame() {
+      isGameOver = true;
+      isBusy = false;
+      btnPlayHand.style.display = 'none';
+      btnRetry.style.display = 'inline-block';
+
+      const counts = hands.map(h => h.length);
+      const minCount = Math.min(...counts);
+      const winners = [];
+      counts.forEach((cnt, idx) => {
+        if (cnt === minCount) winners.push(NAMES[idx]);
+      });
+
+      const summary = [0, 1, 2, 3].map(i => `${NAMES[i]}:${hands[i].length}枚`).join(' / ');
+      const winText = winners.length > 1
+        ? `同点優勝は「${winners.join('・')}」（${minCount}枚）！`
+        : `優勝は「${winners[0]}」（${minCount}枚）！`;
+
+      setHud(`ゲーム終了！${winText}`, summary);
+      updateStatusBoard();
+    }
+
+    function startNewGame() {
+      startOverlay.style.display = 'none';
+      controls.style.display = 'flex';
+      btnPlayHand.style.display = 'inline-block';
+      btnRetry.style.display = 'none';
+
+      ringDeck = createDeck();
+      centerPile = [];
+      hands = [[], [], [], []];
+      currentPlayer = 0;
+      isGameOver = false;
+      isBusy = false;
+
+      renderAll();
+      setHud('あなたのターンです', '丸く並んだ山札から1枚クリックして出してください');
+    }
+
+    btnStart.addEventListener('click', startNewGame);
+    btnRetry.addEventListener('click', startNewGame);
+    btnPlayHand.addEventListener('click', () => {
+      if (isGameOver || isBusy || currentPlayer !== 0 || hands[0].length === 0) return;
+      playFromHand(0);
+    });
+  </script>
+</body>
+</html>
